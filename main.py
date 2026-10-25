@@ -1,5 +1,9 @@
+from src.data.prepare_data import prepare_data
+
+
 def main():
-    print("Hello from titanic!")
+    data = prepare_data()
+    print(data)
 
 
 if __name__ == "__main__":
