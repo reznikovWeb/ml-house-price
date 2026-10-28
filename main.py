@@ -3,7 +3,7 @@ from src.data.prepare_data import prepare_data
 
 def main():
     data = prepare_data()
-    print(data)
+    data
 
 
 if __name__ == "__main__":
