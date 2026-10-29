@@ -14,18 +14,39 @@ class DataLoader:
 
     def prepare_data(self):
         self._remove_outliers()
-        self.add_title_feature()
-        self.fill_age_feature()
+        self._add_new_features()
+        self._fill_na_features()
+        self._drop_useless_features()
+        self._one_hot_encoding()
 
-    def fill_age_feature(self):
+    def _one_hot_encoding(self):
+        self._convert_title_to_categorical()
+
+        self.data = pd.get_dummies(
+            self.data,
+            columns=["Title", "Family_size", "Embarked", "Pclass", "Sex"],
+            drop_first=True,
+            dtype=int,
+        )
+
+    def _fill_na_features(self):
+        # Age
         title_mean_age = self.data.groupby("Title")["Age"].transform("mean")
         self.data["Age"] = self.data["Age"].fillna(title_mean_age)
+        # Embarked
+        self.data["Embarked"] = self.data["Embarked"].fillna("S")
 
-    def add_title_feature(self):
+    def _drop_useless_features(self):
+        self.data = self.data.drop(["Cabin", "Name", "Ticket", "PassengerId"], axis=1)
 
+    def _add_new_features(self):
+        # Title
         self.data["Title"] = [
             i.split(".")[0].split(",")[-1].strip() for i in self.data["Name"]
         ]
+        # Fsize and family_size; small < 5 ; big >= 5
+        self.data["Fsize"] = self.data["SibSp"] + self.data["Parch"] + 1
+        self.data["Family_size"] = [1 if i < 5 else 0 for i in self.data["Fsize"]]
 
     def _remove_outliers(self):
         outliers = self._detect_outliers(self.data, ["Age", "SibSp", "Parch", "Fare"])
@@ -57,8 +78,37 @@ class DataLoader:
 
         return multiple_outliers
 
+    def _convert_title_to_categorical(self):
+        self.data["Title"] = self.data["Title"].replace(
+            [
+                "Lady",
+                "the Countess",
+                "Capt",
+                "Col",
+                "Don",
+                "Dr",
+                "Major",
+                "Rev",
+                "Sir",
+                "Jonkheer",
+                "Dona",
+            ],
+            "other",
+        )
+        self.data["Title"] = [
+            0
+            if i == "Master"
+            else 1
+            if i == "Miss" or i == "Ms" or i == "Mlle" or i == "Mrs"
+            else 2
+            if i == "Mr"
+            else 3
+            for i in self.data["Title"]
+        ]
+
 
 if __name__ == "__main__":
     data_loader = DataLoader()
     data_loader.prepare_data()
     data = data_loader.data
+    data.head()
