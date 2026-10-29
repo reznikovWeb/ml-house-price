@@ -5,11 +5,11 @@ import numpy as np
 import pandas as pd
 
 project_root = Path(__file__).resolve().parents[1]
-csv_path = project_root / "data" / "train.csv"
 
 
 class DataLoader:
-    def __init__(self):
+    def __init__(self, path: str):
+        csv_path = project_root / path
         self.data = pd.read_csv(csv_path)
 
     def prepare_data(self):
@@ -18,6 +18,8 @@ class DataLoader:
         self._fill_na_features()
         self._drop_useless_features()
         self._one_hot_encoding()
+
+        return self.data
 
     def _one_hot_encoding(self):
         self._convert_title_to_categorical()

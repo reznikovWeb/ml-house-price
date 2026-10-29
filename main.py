@@ -1,9 +1,9 @@
-from src.data.prepare_data import prepare_data
+from config import config
+from train_functions import train
 
 
 def main():
-    data = prepare_data()
-    data
+    train(config)
 
 
 if __name__ == "__main__":
