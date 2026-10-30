@@ -1,7 +1,10 @@
 from omegaconf import OmegaConf
 
+from const import Models
+
 config = {
     "general": {
+        "experiment_name": Models.LG_REGRESSION,
         "seed": 42,
     },
     "paths": {
@@ -10,6 +13,7 @@ config = {
     },
     "cross_val": {"k": 5, "scoring": "accuracy"},
     "training": {"lr": 1e-4},
+    "model": {"parameters": {}},
 }
 
 
