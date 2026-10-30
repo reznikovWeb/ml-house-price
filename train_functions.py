@@ -1,4 +1,4 @@
-from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score
 from sklearn.model_selection import StratifiedKFold
 from sklearn.preprocessing import StandardScaler
 
@@ -11,26 +11,34 @@ def cross_validation(config, X, y):
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
     split = cv.split(X, y)
     model = get_model(config)
-    print(model)
 
-    for X_train_k, y_train_k in split:
-        # print(X_train_k)
-        pass
+    for i, item in enumerate(split):
+        train_idx, val_idx = item
+
+        X_train, X_val = X.iloc[train_idx], X.iloc[val_idx]
+        y_train, y_val = y.iloc[train_idx], y.iloc[val_idx]
+
+        # Scaling
+        scaler = StandardScaler()
+        X_train = scaler.fit_transform(X_train)
+        X_val = scaler.transform(X_val)
+
+        if model:
+            model.fit(X_train, y_train)
+            val_preds = model.predict(X_val)
+            val_score = accuracy_score(y_val, val_preds)
+            print(val_score)
 
 
 def train(config):
     # Load data
     train_data = DataLoader(config.paths.path_to_train_csv).prepare_data()
+
     X_train = train_data.drop("Survived", axis=1)
     y_train = train_data["Survived"]
 
-    # Scaler
-    scaler = StandardScaler()
-    scaler.fit(X_train)
-    X_train = scaler.transform(X_train)
-
     # Cross validation
-    best_model = cross_validation(config, X_train, y_train)
+    cross_validation(config, X_train, y_train)
 
     #  scores = []
     # scores = cross_val_score(
