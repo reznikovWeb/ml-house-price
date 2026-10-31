@@ -11,9 +11,15 @@ config = {
         "path_to_train_csv": "./data/train.csv",
         "path_to_test_csv": "./data/test.csv",
     },
-    "cross_val": {"k": 5, "scoring": "accuracy"},
+    "cross_val": {
+        "k": 5,
+        "scoring": "accuracy",
+        "shuffle": True,
+    },
     "training": {"lr": 1e-4},
-    "model": {"parameters": {}},
+    "model": {
+        "parameters": {"C": [0.1, 1, 10]},
+    },
 }
 
 
