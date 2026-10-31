@@ -1,43 +1,22 @@
-from sklearn.metrics import accuracy_score
-from sklearn.model_selection import StratifiedKFold
+import pandas as pd
+from omegaconf import OmegaConf
+from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
-from sklearn.model_selection import GridSearchCV
+
 from config import config
 from src.data import DataLoader
 from src.model import get_model
 
 
-# def cross_validation(config, X, y):
-#     results = []
-
-#     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-#     split = cv.split(X, y)
-#     model = get_model(config)
-
-#     for i, item in enumerate(split):
-#         train_idx, val_idx = item
-
-#         X_train, X_val = X.iloc[train_idx], X.iloc[val_idx]
-#         y_train, y_val = y.iloc[train_idx], y.iloc[val_idx]
-
-#         # Scaling
-#         scaler = StandardScaler()
-#         X_train = scaler.fit_transform(X_train)
-#         X_val = scaler.transform(X_val)
-
-#         if model:
-#             model.fit(X_train, y_train)
-#             val_preds = model.predict(X_val)
-#             val_score = accuracy_score(y_val, val_preds)
-
-#             results.append(
-#                 {
-#                     "fold": i + 1,
-#                     "model": model,
-#                     "val_score": val_score,
-#                     "scaler": scaler,
-#                 }
-#             )
+def get_pipeline(model):
+    # Need for scaler in order not to get data leak
+    return Pipeline(
+        [
+            ("scaler", StandardScaler()),
+            ("model", model),
+        ]
+    )
 
 
 def cross_validation(config, X, y):
@@ -52,33 +31,63 @@ def cross_validation(config, X, y):
     if model is None:
         return
 
+    # Pipeline
+    pipeline = get_pipeline(model)
+    param_grid = OmegaConf.to_container(config.model.parameters, resolve=True)
+    param_grid = {f"model__{key}": value for key, value in param_grid.items()}
+
+    # Init GridSearch
     grid_model = GridSearchCV(
-        estimator=model,
+        estimator=pipeline,
         cv=cv,
-        param_grid=config.model.parameters,
+        param_grid=param_grid,
+        refit=True,  # Будет финальное обучение на всей выборке
     )
-    print(grid_model)
+    grid_model.fit(X, y)
+
+    return {
+        "best_params": grid_model.best_params_,
+        "best_score": grid_model.best_score_,
+        "best_pipeline": grid_model.best_estimator_,
+    }
 
 
 def train(config):
     # Load data
     train_data = DataLoader(config.paths.path_to_train_csv).prepare_data()
-
     X_train = train_data.drop("Survived", axis=1)
     y_train = train_data["Survived"]
 
     # Cross validation
-    cross_validation(config, X_train, y_train)
+    cv_results = cross_validation(config, X_train, y_train)
 
-    #  scores = []
-    # scores = cross_val_score(
-    #     estimator=model,
-    #     X=X_train,
-    #     y=y_train,
-    #     cv=config.cross_val.k,
-    #     scoring=config.cross_val.scoring,
-    # )
-    # print(scores)
+    if cv_results is None:
+        return
+
+    return cv_results["best_pipeline"]
+
+
+def test(config, model):
+    # Load data
+    data_loader = DataLoader(config.paths.path_to_test_csv)
+    passenger_ids = data_loader.passenger_ids
+    passenger_ids
+    test_data = data_loader.prepare_data()
+
+    # Predictions
+    y_pred = model.predict(test_data)
+
+    return pd.DataFrame(
+        {
+            "PassengerId": passenger_ids,
+            "Survived": y_pred,
+        }
+    )
+
+
+def run(config):
+    model = train(config)
+    return test(config, model)
 
 
 if __name__ == "__main__":

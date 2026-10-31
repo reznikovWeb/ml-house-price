@@ -11,6 +11,8 @@ class DataLoader:
     def __init__(self, path: str):
         csv_path = project_root / path
         self.data = pd.read_csv(csv_path)
+        self.row = pd.read_csv(csv_path)
+        self.passenger_ids = self.data["PassengerId"]
 
     def prepare_data(self):
         self._remove_outliers()
@@ -32,11 +34,15 @@ class DataLoader:
         )
 
     def _fill_na_features(self):
-        # Age
+        # Age ------
         title_mean_age = self.data.groupby("Title")["Age"].transform("mean")
         self.data["Age"] = self.data["Age"].fillna(title_mean_age)
-        # Embarked
+        # Если по Title не будет хватать записей, заполним средним
+        self.data["Age"] = self.data["Age"].fillna(self.data["Age"].mean())
+        # Embarked ------
         self.data["Embarked"] = self.data["Embarked"].fillna("S")
+        # Fare ------
+        self.data["Fare"] = self.data["Fare"].fillna(self.data["Fare"].mean())
 
     def _drop_useless_features(self):
         self.data = self.data.drop(["Cabin", "Name", "Ticket", "PassengerId"], axis=1)
@@ -113,4 +119,3 @@ if __name__ == "__main__":
     data_loader = DataLoader()
     data_loader.prepare_data()
     data = data_loader.data
-    data.head()
