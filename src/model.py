@@ -1,5 +1,6 @@
 from sklearn.linear_model import LogisticRegression
 from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeClassifier
 
 from const import Models
 
@@ -10,3 +11,6 @@ def get_model(config):
 
     elif config.general.experiment_name == Models.KNN:
         return KNeighborsClassifier()
+
+    elif config.general.experiment_name == Models.DECISION_TREE:
+        return DecisionTreeClassifier()

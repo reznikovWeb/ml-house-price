@@ -1,0 +1,49 @@
+{
+    "experiment_name": "Models.DECISION_TREE",
+    "best_train_score": 0.8252182845403185,
+    "best_params": {
+        "model__criterion": "entropy",
+        "model__max_depth": 4,
+        "model__max_leaf_nodes": 6
+    },
+    "config": {
+        "general": {
+            "experiment_name": "DECISION_TREE",
+            "seed": 42
+        },
+        "paths": {
+            "path_to_train_csv": "./data/train.csv",
+            "path_to_test_csv": "./data/test.csv"
+        },
+        "cross_val": {
+            "k": 5,
+            "scoring": "accuracy",
+            "shuffle": true
+        },
+        "training": {
+            "lr": 0.0001
+        },
+        "model": {
+            "parameters": {
+                "criterion": [
+                    "gini",
+                    "entropy"
+                ],
+                "max_leaf_nodes": [
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                ],
+                "max_depth": [
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                ]
+            }
+        }
+    }
+}

@@ -50,7 +50,7 @@ def cross_validation(config, X, y):
 
     return {
         "best_params": grid_model.best_params_,
-        "best_score": grid_model.best_score_,
+        "best_train_score": grid_model.best_score_,
         "best_pipeline": grid_model.best_estimator_,
     }
 
@@ -100,7 +100,7 @@ def save_results(config, predictions, cv_results):
     # Save experiment metrics
     metrics = {
         "experiment_name": str(experiment_name),
-        "best_score": float(cv_results["best_score"]),
+        "best_train_score": float(cv_results["best_train_score"]),
         "best_params": cv_results["best_params"],
         "config": OmegaConf.to_container(config, resolve=True, enum_to_str=True),
     }

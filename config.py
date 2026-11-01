@@ -4,7 +4,7 @@ from const import Models
 
 config = {
     "general": {
-        "experiment_name": Models.KNN,
+        "experiment_name": Models.DECISION_TREE,
         "seed": 42,
     },
     "paths": {
@@ -19,8 +19,9 @@ config = {
     "training": {"lr": 1e-4},
     "model": {
         "parameters": {
-            "n_neighbors": [3, 4, 5, 6, 7],
-            "weights": ["uniform", "distance"],
+            "criterion": ["gini", "entropy"],
+            "max_leaf_nodes": [3, 4, 5, 6, 7],
+            "max_depth": [3, 4, 5, 6, 7],
         },
     },
 }
