@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pandas as pd
 from omegaconf import OmegaConf
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
@@ -64,7 +67,7 @@ def train(config):
     if cv_results is None:
         return
 
-    return cv_results["best_pipeline"]
+    return cv_results
 
 
 def test(config, model):
@@ -85,9 +88,41 @@ def test(config, model):
     )
 
 
+def save_results(config, predictions, cv_results):
+    experiment_name = config.general.experiment_name
+
+    result_dir = Path("result") / str(experiment_name)
+    result_dir.mkdir(parents=True, exist_ok=True)
+
+    # Save submission
+    predictions.to_csv(result_dir / "submission.csv", index=False)
+
+    # Save experiment metrics
+    metrics = {
+        "experiment_name": str(experiment_name),
+        "best_score": float(cv_results["best_score"]),
+        "best_params": cv_results["best_params"],
+        "config": OmegaConf.to_container(config, resolve=True, enum_to_str=True),
+    }
+
+    with open(result_dir / "metrics.json", "w") as file:
+        json.dump(metrics, file, indent=4)
+
+
 def run(config):
-    model = train(config)
-    return test(config, model)
+    cv_results = train(config)
+
+    if cv_results is None:
+        return
+
+    model = cv_results["best_pipeline"]
+    predictions = test(config, model)
+
+    save_results(
+        config=config,
+        predictions=predictions,
+        cv_results=cv_results,
+    )
 
 
 if __name__ == "__main__":
