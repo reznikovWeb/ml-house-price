@@ -6,3 +6,4 @@ class Models(Enum):
     KNN = "knn"
     DECISION_TREE = "decision_tree"
     RANDOM_FOREST = "random_forest"
+    CATBOOST = "catboost"

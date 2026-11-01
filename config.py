@@ -4,7 +4,7 @@ from const import Models
 
 config = {
     "general": {
-        "experiment_name": Models.RANDOM_FOREST,
+        "experiment_name": Models.CATBOOST,
         "seed": 42,
     },
     "paths": {
@@ -16,13 +16,11 @@ config = {
         "scoring": "accuracy",
         "shuffle": True,
     },
-    "training": {"lr": 1e-4},
     "model": {
         "parameters": {
-            "criterion": ["gini", "entropy"],
-            "n_estimators": [50, 100, 150],
-            "max_leaf_nodes": [3, 4, 5, 6, 7],
-            "min_samples_split": [1, 2, 3, 4],
+            "iterations": [500, 1000],
+            "depth": [4, 6, 8],
+            "learning_rate": [0.01, 0.05, 0.1],
         },
     },
 }

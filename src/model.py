@@ -1,3 +1,4 @@
+from catboost import CatBoostClassifier
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.neighbors import KNeighborsClassifier
@@ -18,3 +19,6 @@ def get_model(config):
 
     elif config.general.experiment_name == Models.RANDOM_FOREST:
         return RandomForestClassifier()
+
+    elif config.general.experiment_name == Models.CATBOOST:
+        return CatBoostClassifier()
