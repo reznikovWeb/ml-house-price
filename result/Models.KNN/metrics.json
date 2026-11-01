@@ -1,0 +1,41 @@
+{
+    "experiment_name": "Models.KNN",
+    "best_score": 0.8127247046738573,
+    "best_params": {
+        "model__n_neighbors": 5,
+        "model__weights": "uniform"
+    },
+    "config": {
+        "general": {
+            "experiment_name": "KNN",
+            "seed": 42
+        },
+        "paths": {
+            "path_to_train_csv": "./data/train.csv",
+            "path_to_test_csv": "./data/test.csv"
+        },
+        "cross_val": {
+            "k": 5,
+            "scoring": "accuracy",
+            "shuffle": true
+        },
+        "training": {
+            "lr": 0.0001
+        },
+        "model": {
+            "parameters": {
+                "n_neighbors": [
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                ],
+                "weights": [
+                    "uniform",
+                    "distance"
+                ]
+            }
+        }
+    }
+}
