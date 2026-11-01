@@ -1,0 +1,54 @@
+{
+    "experiment_name": "Models.RANDOM_FOREST",
+    "best_train_score": 0.8286402157164868,
+    "best_params": {
+        "model__criterion": "gini",
+        "model__max_leaf_nodes": 7,
+        "model__min_samples_split": 2,
+        "model__n_estimators": 50
+    },
+    "config": {
+        "general": {
+            "experiment_name": "RANDOM_FOREST",
+            "seed": 42
+        },
+        "paths": {
+            "path_to_train_csv": "./data/train.csv",
+            "path_to_test_csv": "./data/test.csv"
+        },
+        "cross_val": {
+            "k": 5,
+            "scoring": "accuracy",
+            "shuffle": true
+        },
+        "training": {
+            "lr": 0.0001
+        },
+        "model": {
+            "parameters": {
+                "criterion": [
+                    "gini",
+                    "entropy"
+                ],
+                "n_estimators": [
+                    50,
+                    100,
+                    150
+                ],
+                "max_leaf_nodes": [
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                ],
+                "min_samples_split": [
+                    1,
+                    2,
+                    3,
+                    4
+                ]
+            }
+        }
+    }
+}

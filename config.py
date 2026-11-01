@@ -4,7 +4,7 @@ from const import Models
 
 config = {
     "general": {
-        "experiment_name": Models.DECISION_TREE,
+        "experiment_name": Models.RANDOM_FOREST,
         "seed": 42,
     },
     "paths": {
@@ -20,8 +20,9 @@ config = {
     "model": {
         "parameters": {
             "criterion": ["gini", "entropy"],
+            "n_estimators": [50, 100, 150],
             "max_leaf_nodes": [3, 4, 5, 6, 7],
-            "max_depth": [3, 4, 5, 6, 7],
+            "min_samples_split": [1, 2, 3, 4],
         },
     },
 }

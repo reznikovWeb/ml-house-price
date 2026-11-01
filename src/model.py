@@ -1,3 +1,4 @@
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.tree import DecisionTreeClassifier
@@ -14,3 +15,6 @@ def get_model(config):
 
     elif config.general.experiment_name == Models.DECISION_TREE:
         return DecisionTreeClassifier()
+
+    elif config.general.experiment_name == Models.RANDOM_FOREST:
+        return RandomForestClassifier()
