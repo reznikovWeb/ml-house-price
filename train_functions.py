@@ -12,16 +12,6 @@ from src.data import DataLoader
 from src.model import get_model
 
 
-def get_pipeline(model):
-    # Need for scaler in order not to get data leak
-    return Pipeline(
-        [
-            ("scaler", StandardScaler()),
-            ("model", model),
-        ]
-    )
-
-
 def cross_validation(config, X, y):
     cv = StratifiedKFold(
         n_splits=config.cross_val.k,
@@ -35,7 +25,12 @@ def cross_validation(config, X, y):
         return
 
     # Pipeline
-    pipeline = get_pipeline(model)
+    pipeline = Pipeline(
+        [
+            ("scaler", StandardScaler()),
+            ("model", model),
+        ]
+    )
     param_grid = OmegaConf.to_container(config.model.parameters, resolve=True)
     param_grid = {f"model__{key}": value for key, value in param_grid.items()}
 
@@ -70,11 +65,15 @@ def train(config):
     return cv_results
 
 
+def train_dl(config):
+    pass
+
+
 def test(config, model):
     # Load data
     data_loader = DataLoader(config.paths.path_to_test_csv)
     passenger_ids = data_loader.passenger_ids
-    passenger_ids
+
     test_data = data_loader.prepare_data()
 
     # Predictions
