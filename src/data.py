@@ -113,9 +113,3 @@ class DataLoader:
             else 3
             for i in self.data["Title"]
         ]
-
-
-if __name__ == "__main__":
-    data_loader = DataLoader()
-    data_loader.prepare_data()
-    data = data_loader.data
