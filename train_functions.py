@@ -8,8 +8,9 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 from config import config
-from src.data import DataLoader
+from src.data import load_data
 from src.model import get_model
+from src.preprocessing import TitanicPreprocessor
 
 
 def cross_validation(config, X, y):
@@ -27,6 +28,7 @@ def cross_validation(config, X, y):
     # Pipeline
     pipeline = Pipeline(
         [
+            ("preprocessor", TitanicPreprocessor()),
             ("scaler", StandardScaler()),
             ("model", model),
         ]
@@ -52,7 +54,7 @@ def cross_validation(config, X, y):
 
 def train(config):
     # Load data
-    train_data = DataLoader(config.paths.path_to_train_csv).prepare_data()
+    train_data = load_data(config.paths.path_to_train_csv)
     X_train = train_data.drop("Survived", axis=1)
     y_train = train_data["Survived"]
 
@@ -71,10 +73,8 @@ def train_dl(config):
 
 def test(config, model):
     # Load data
-    data_loader = DataLoader(config.paths.path_to_test_csv)
-    passenger_ids = data_loader.passenger_ids
-
-    test_data = data_loader.prepare_data()
+    test_data = load_data(config.paths.path_to_test_csv)
+    passenger_ids = test_data["PassengerId"]
 
     # Predictions
     y_pred = model.predict(test_data)
