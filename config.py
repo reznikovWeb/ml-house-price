@@ -4,7 +4,7 @@ from const import Models
 
 config = {
     "general": {
-        "experiment_name": "random_forest_default",
+        "experiment_name": "catboost_default",
         "seed": 42,
     },
     "paths": {
@@ -20,20 +20,22 @@ config = {
         "test_size": 0.2,
     },
     "model": {
-        "name": Models.RANDOM_FOREST,
+        "name": Models.CATBOOST,
         "backend": "sklearn",
         "params": {
-            "n_jobs": -1,
+            "verbose": False,
+            "allow_writing_files": False,
+            "thread_count": 4,
         },
     },
     "training": {},  # Настройки цикла обучения появятся при подключении PyTorch.
     "search": {
         "param_grid": {
-            "n_estimators": [100, 300],
-            "max_depth": [4, 8, None],
-            "min_samples_leaf": [1, 3],
-            "max_features": ["sqrt", 0.7],
-            "class_weight": [None, "balanced"],
+            "iterations": [300, 700],
+            "depth": [4, 6],
+            "learning_rate": [0.03, 0.1],
+            "l2_leaf_reg": [3, 10],
+            "auto_class_weights": ["None", "Balanced"],
         },
     },
 }
