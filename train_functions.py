@@ -41,13 +41,14 @@ def cross_validation(config, X, y):
         estimator=pipeline,
         cv=cv,
         param_grid=param_grid,
+        scoring=config.cross_val.scoring,
         refit=True,  # Будет финальное обучение на всей выборке
     )
     grid_model.fit(X, y)
 
     return {
         "best_params": grid_model.best_params_,
-        "best_train_score": grid_model.best_score_,
+        "best_cv_score": grid_model.best_score_,
         "best_pipeline": grid_model.best_estimator_,
     }
 
@@ -99,7 +100,7 @@ def save_results(config, predictions, cv_results):
     # Save experiment metrics
     metrics = {
         "experiment_name": str(experiment_name),
-        "best_train_score": float(cv_results["best_train_score"]),
+        "best_cv_score": float(cv_results["best_cv_score"]),
         "best_params": cv_results["best_params"],
         "config": OmegaConf.to_container(config, resolve=True, enum_to_str=True),
     }
