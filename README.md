@@ -34,7 +34,6 @@ LogisticRegression, DecisionTree и RandomForest получают `random_state`
 CatBoost — `random_seed` из `general.seed` в фабрике `src/model.py`, если
 соответствующий параметр явно не задан в `model.params`.
 KNN не имеет параметра случайности.
-Неизвестный backend отклоняется в `run()` до загрузки данных.
 
 Подбор параметров использует обучающую часть данных. `best_cv_score` — оценка
 при подборе, `test_score` — оценка на отдельной тестовой части с той же метрикой.
@@ -48,7 +47,7 @@ KNN не имеет параметра случайности.
 
 Общий `train(config)` загружает данные, выделяет тестовую часть, вызывает
 `cross_validation()`, оценивает выбранный pipeline и переобучает его на всём train.
-`run()` проверяет `model.backend`, а фабрика `get_model()` выбирает модель.
+Фабрика `get_model()` выбирает модель по `model.backend`.
 Для обоих backend используются общий поиск и CV; `TorchClassifier`
 адаптирует нейросеть к интерфейсу pipeline.
 Общие функции `make_pipeline()` и `make_cv()` задают обработку признаков и разбиения.
@@ -74,6 +73,13 @@ config.search.param_grid = {"hidden_units": [8, 16]}
 в том же формате, что и для sklearn. `pipeline.pkl` содержит preprocessing,
 scaler и адаптер с обученными весами на CPU.
 
+Сеть получает признаки `float32` и возвращает один логит на строку.
+`BCEWithLogitsLoss` получает логиты и target формы `(batch_size, 1)`.
+Каждый фолд обучает собственные preprocessing, сеть и SGD; финальное обучение
+также начинается с новой сети. При обучении включён `train()`, при предсказании —
+`eval()` и `torch.no_grad()`. `predict_proba()` применяет sigmoid, а `predict()`
+выдаёт метки 0/1 с порогом 0.5.
+
 | Файл | Содержимое |
 | --- | --- |
 | `pipeline.pkl` | Финальный pipeline: обученные preprocessing, scaler и модель |
@@ -96,5 +102,5 @@ with open("result/<model>/<experiment_name>/<run_id>/pipeline.pkl", "rb") as fil
 predictions = pipeline.predict(load_data("data/test.csv"))
 ```
 
-Проверки сохранения и восстановления артефактов:
+Проверки форм тензоров, режимов сети, независимости фолдов и восстановления артефактов:
 `.venv/bin/python -m unittest discover -s tests -v`.

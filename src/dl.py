@@ -57,7 +57,13 @@ def train_dl(config, model, X, y, criterion):
             features_batch = features_batch.to(device)
             targets_batch = targets_batch.to(device)
             optimizer.zero_grad()
-            loss = criterion(model(features_batch), targets_batch)
+            logits = model(features_batch)
+            if logits.shape != targets_batch.shape:
+                raise ValueError(
+                    f"Формы логитов {tuple(logits.shape)} и target "
+                    f"{tuple(targets_batch.shape)} должны совпадать"
+                )
+            loss = criterion(logits, targets_batch)
             loss.backward()
             optimizer.step()
 
@@ -84,6 +90,12 @@ class TorchClassifier(ClassifierMixin, BaseEstimator):
     def fit(self, X, y):
         X = np.asarray(X, dtype=np.float32)
         y = np.asarray(y)
+        if X.ndim != 2:
+            raise ValueError("X должен иметь форму (число строк, число признаков)")
+        if y.ndim == 2 and y.shape[1] == 1:
+            y = y[:, 0]
+        if y.ndim != 1 or len(y) != len(X):
+            raise ValueError("y должен содержать одну метку для каждой строки X")
         self.n_features_in_ = X.shape[1]
         self.classes_ = np.unique(y)
         if not np.array_equal(self.classes_, [0, 1]):
@@ -108,6 +120,7 @@ class TorchClassifier(ClassifierMixin, BaseEstimator):
         )
         # Сохранённый pipeline можно загрузить и в окружении без CUDA.
         self.model_.cpu()
+
         return self
 
     def predict_proba(self, X):

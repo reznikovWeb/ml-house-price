@@ -1,6 +1,6 @@
 import json
 import pickle
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
@@ -15,7 +15,6 @@ from sklearn.preprocessing import StandardScaler
 from config import config
 from const import Models
 from src.data import load_data
-from src.dl import train_dl
 from src.model import get_model
 from src.preprocessing import TitanicPreprocessor
 
@@ -121,7 +120,7 @@ def test(config, model):
 def save_results(config, predictions, cv_results):
     model_name = Models(config.model.name).value
     experiment_name = config.general.experiment_name
-    run_id = f"{datetime.now(timezone.utc):%Y%m%dT%H%M%S%fZ}_{uuid4().hex}"
+    run_id = f"{datetime.now(UTC):%Y%m%dT%H%M%S%fZ}_{uuid4().hex}"
 
     result_dir = Path("result") / model_name / str(experiment_name) / run_id
     result_dir.mkdir(parents=True, exist_ok=False)
