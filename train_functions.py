@@ -35,7 +35,7 @@ def cross_validation(config, X, y):
             ("model", model),
         ]
     )
-    param_grid = OmegaConf.to_container(config.model.parameters, resolve=True)
+    param_grid = OmegaConf.to_container(config.search.param_grid, resolve=True)
     param_grid = {f"model__{key}": value for key, value in param_grid.items()}
 
     # Init GridSearch

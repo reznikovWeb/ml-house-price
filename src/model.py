@@ -1,4 +1,5 @@
 from catboost import CatBoostClassifier
+from omegaconf import OmegaConf
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.neighbors import KNeighborsClassifier
@@ -24,17 +25,24 @@ class DlModel1(nn.Module):
 
 
 def get_model(config):
-    if config.general.experiment_name == Models.LG_REGRESSION:
-        return LogisticRegression()
+    if config.model.backend != "sklearn":
+        raise NotImplementedError(
+            f"Backend {config.model.backend!r} пока не поддерживается; используйте 'sklearn'."
+        )
 
-    elif config.general.experiment_name == Models.KNN:
-        return KNeighborsClassifier()
+    name = Models(config.model.name)
+    params = OmegaConf.to_container(config.model.params, resolve=True)
+    factories = {
+        Models.LG_REGRESSION: LogisticRegression,
+        Models.KNN: KNeighborsClassifier,
+        Models.DECISION_TREE: DecisionTreeClassifier,
+        Models.RANDOM_FOREST: RandomForestClassifier,
+        Models.CATBOOST: CatBoostClassifier,
+    }
 
-    elif config.general.experiment_name == Models.DECISION_TREE:
-        return DecisionTreeClassifier()
+    if name in (Models.DECISION_TREE, Models.RANDOM_FOREST):
+        params.setdefault("random_state", config.general.seed)
+    elif name == Models.CATBOOST:
+        params.setdefault("random_seed", config.general.seed)
 
-    elif config.general.experiment_name == Models.RANDOM_FOREST:
-        return RandomForestClassifier()
-
-    elif config.general.experiment_name == Models.CATBOOST:
-        return CatBoostClassifier()
+    return factories[name](**params)
