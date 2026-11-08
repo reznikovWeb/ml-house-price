@@ -4,7 +4,7 @@ from const import Models
 
 config = {
     "general": {
-        "experiment_name": Models.CATBOOST,
+        "experiment_name": Models.LG_REGRESSION,
         "seed": 42,
     },
     "paths": {
@@ -13,8 +13,11 @@ config = {
     },
     "cross_val": {
         "k": 5,
-        "scoring": "accuracy",
+        "scoring": "f1",
         "shuffle": True,
+    },
+    "evaluation": {
+        "test_size": 0.2,
     },
     "model": {
         "parameters": {

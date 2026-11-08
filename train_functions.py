@@ -3,7 +3,9 @@ from pathlib import Path
 
 import pandas as pd
 from omegaconf import OmegaConf
-from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.base import clone
+from sklearn.metrics import get_scorer
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -42,7 +44,7 @@ def cross_validation(config, X, y):
         cv=cv,
         param_grid=param_grid,
         scoring=config.cross_val.scoring,
-        refit=True,  # Будет финальное обучение на всей выборке
+        refit=True,  # Обучение лучшего pipeline на всех данных, переданных в поиск.
     )
     grid_model.fit(X, y)
 
@@ -59,11 +61,28 @@ def train(config):
     X_train = train_data.drop("Survived", axis=1)
     y_train = train_data["Survived"]
 
-    # Cross validation
-    cv_results = cross_validation(config, X_train, y_train)
+    # Тестовая выборка не участвует в подборе параметров и обучении preprocessing.
+    X_search, X_test, y_search, y_test = train_test_split(
+        X_train,
+        y_train,
+        test_size=config.evaluation.test_size,
+        random_state=config.general.seed,
+        stratify=y_train,
+    )
+    cv_results = cross_validation(config, X_search, y_search)
 
     if cv_results is None:
         return
+
+    scorer = get_scorer(config.cross_val.scoring)
+    cv_results["test_score"] = scorer(
+        cv_results["best_pipeline"], X_test, y_test
+    )
+
+    # После независимой оценки обучаем новый pipeline для submission на всём train.
+    final_pipeline = clone(cv_results["best_pipeline"])
+    final_pipeline.fit(X_train, y_train)
+    cv_results["best_pipeline"] = final_pipeline
 
     return cv_results
 
@@ -101,6 +120,7 @@ def save_results(config, predictions, cv_results):
     metrics = {
         "experiment_name": str(experiment_name),
         "best_cv_score": float(cv_results["best_cv_score"]),
+        "test_score": float(cv_results["test_score"]),
         "best_params": cv_results["best_params"],
         "config": OmegaConf.to_container(config, resolve=True, enum_to_str=True),
     }
