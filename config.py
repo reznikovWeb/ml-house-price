@@ -4,7 +4,7 @@ from const import Models
 
 config = {
     "general": {
-        "experiment_name": "logistic_regression_baseline",
+        "experiment_name": "random_forest_default",
         "seed": 42,
     },
     "paths": {
@@ -20,20 +20,20 @@ config = {
         "test_size": 0.2,
     },
     "model": {
-        "name": Models.LG_REGRESSION,
+        "name": Models.RANDOM_FOREST,
         "backend": "sklearn",
         "params": {
-            "max_iter": 1000,
+            "n_jobs": -1,
         },
     },
     "training": {},  # Настройки цикла обучения появятся при подключении PyTorch.
     "search": {
         "param_grid": {
-            "C": [0.001, 0.01, 0.1, 0.5, 1.0, 10.0, 100.0],
-            "solver": ["liblinear"],
-            "l1_ratio": [0.0, 1.0],  # L2 и L1 соответственно.
+            "n_estimators": [100, 300],
+            "max_depth": [4, 8, None],
+            "min_samples_leaf": [1, 3],
+            "max_features": ["sqrt", 0.7],
             "class_weight": [None, "balanced"],
-            "fit_intercept": [True, False],
         },
     },
 }
