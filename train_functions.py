@@ -15,37 +15,39 @@ from sklearn.preprocessing import StandardScaler
 from config import config
 from const import Models
 from src.data import load_data
+from src.dl import train_dl
 from src.model import get_model
 from src.preprocessing import TitanicPreprocessor
 
 
-def cross_validation(config, X, y):
-    cv = StratifiedKFold(
+def make_cv(config):
+    return StratifiedKFold(
         n_splits=config.cross_val.k,
         shuffle=config.cross_val.shuffle,
-        random_state=config.general.seed,
+        random_state=config.general.seed if config.cross_val.shuffle else None,
     )
 
-    model = get_model(config)
 
-    if model is None:
-        return
-
-    # Pipeline
-    pipeline = Pipeline(
+def make_pipeline(model):
+    """Общая обработка сырых признаков перед обучением любой модели."""
+    return Pipeline(
         [
             ("preprocessor", TitanicPreprocessor()),
             ("scaler", StandardScaler()),
             ("model", model),
         ]
     )
+
+
+def cross_validation(config, X, y):
+    pipeline = make_pipeline(get_model(config))
     param_grid = OmegaConf.to_container(config.search.param_grid, resolve=True)
     param_grid = {f"model__{key}": value for key, value in param_grid.items()}
 
     # Init GridSearch
     grid_model = GridSearchCV(
         estimator=pipeline,
-        cv=cv,
+        cv=make_cv(config),
         param_grid=param_grid,
         scoring=config.cross_val.scoring,
         refit=True,  # Обучение лучшего pipeline на всех данных, переданных в поиск.
@@ -70,6 +72,7 @@ def cross_validation(config, X, y):
 
 
 def train(config):
+    """Общие данные, подбор, независимая оценка и обучение для submission."""
     # Load data
     train_data = load_data(config.paths.path_to_train_csv)
     X_train = train_data.drop("Survived", axis=1)
@@ -97,10 +100,6 @@ def train(config):
     cv_results["best_pipeline"] = final_pipeline
 
     return cv_results
-
-
-def train_dl(config):
-    pass
 
 
 def test(config, model):
@@ -172,4 +171,4 @@ def run(config):
 
 
 if __name__ == "__main__":
-    train(config)
+    run(config)

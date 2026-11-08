@@ -6,11 +6,11 @@
 | --- | --- |
 | `general.experiment_name` | Имя эксперимента; запуски сохраняются в `result/<model>/<experiment_name>/<run_id>` |
 | `general.seed` | Seed разбиений и значение по умолчанию для случайности моделей |
-| `model.name` | Алгоритм: `lg_regression`, `knn`, `decision_tree`, `random_forest`, `catboost` (строка или `Models`) |
-| `model.backend` | Сейчас поддерживается `sklearn`, включая sklearn-интерфейс CatBoost |
+| `model.name` | Алгоритм: `lg_regression`, `knn`, `decision_tree`, `random_forest`, `catboost`, `dl_model1` (строка или `Models`) |
+| `model.backend` | `sklearn` (включая CatBoost) или `pytorch` (для `dl_model1`) |
 | `model.params` | Параметры конструктора модели с одиночными значениями |
 | `search.param_grid` | Перебираемые параметры модели со списками значений, без префикса `model__` |
-| `training` | Пока пустой раздел; настройки цикла обучения появятся при подключении PyTorch |
+| `training` | Для PyTorch: `epochs`, `batch_size`, `learning_rate`; для sklearn — `{}` |
 | `cross_val` | Количество фолдов, перемешивание и метрика подбора |
 | `evaluation.test_size` | Доля отдельной тестовой выборки для итоговой оценки |
 
@@ -34,7 +34,7 @@ LogisticRegression, DecisionTree и RandomForest получают `random_state`
 CatBoost — `random_seed` из `general.seed` в фабрике `src/model.py`, если
 соответствующий параметр явно не задан в `model.params`.
 KNN не имеет параметра случайности.
-Другие backend пока завершаются с сообщением о том, что они не поддерживаются.
+Неизвестный backend отклоняется в `run()` до загрузки данных.
 
 Подбор параметров использует обучающую часть данных. `best_cv_score` — оценка
 при подборе, `test_score` — оценка на отдельной тестовой части с той же метрикой.
@@ -45,6 +45,34 @@ KNN не имеет параметра случайности.
 или `knn`. Внутри неё каждый эксперимент имеет отдельную папку, а каждый
 повторный запуск — собственный `run_id`.
 Функция `run(config)` возвращает путь к папке запуска.
+
+Общий `train(config)` загружает данные, выделяет тестовую часть, вызывает
+`cross_validation()`, оценивает выбранный pipeline и переобучает его на всём train.
+`run()` проверяет `model.backend`, а фабрика `get_model()` выбирает модель.
+Для обоих backend используются общий поиск и CV; `TorchClassifier`
+адаптирует нейросеть к интерфейсу pipeline.
+Общие функции `make_pipeline()` и `make_cv()` задают обработку признаков и разбиения.
+Отдельный `train_dl(config, model, X, y, criterion)` в `src/dl.py` содержит цикл
+обучения PyTorch с SGD: ему нужны преобразованные признаки, целевые значения в форме,
+ожидаемой функцией потерь, и настройки `training.epochs`, `training.batch_size`,
+`training.learning_rate`. Адаптер вызывает этот цикл внутри `fit()`.
+
+Пример переключения на PyTorch (текущий `config.py` остаётся с CatBoost):
+
+```python
+config.general.experiment_name = "dl_model1_baseline"
+config.model = {
+    "name": Models.DL_MODEL1,
+    "backend": "pytorch",
+    "params": {"hidden_units": 8},
+}
+config.training = {"epochs": 100, "batch_size": 32, "learning_rate": 0.01}
+config.search.param_grid = {"hidden_units": [8, 16]}
+```
+
+Результаты сохраняются в `result/dl_model1/<experiment_name>/<run_id>/`
+в том же формате, что и для sklearn. `pipeline.pkl` содержит preprocessing,
+scaler и адаптер с обученными весами на CPU.
 
 | Файл | Содержимое |
 | --- | --- |
