@@ -1,6 +1,6 @@
 {
     "general": {
-        "experiment_name": "logistic_regression_baseline",
+        "experiment_name": "knn_default",
         "seed": 42
     },
     "paths": {
@@ -16,19 +16,29 @@
         "test_size": 0.2
     },
     "model": {
-        "name": "LG_REGRESSION",
+        "name": "KNN",
         "backend": "sklearn",
-        "params": {
-            "max_iter": 1000
-        }
+        "params": {}
     },
     "training": {},
     "search": {
         "param_grid": {
-            "C": [
-                0.1,
-                1.0,
-                10.0
+            "n_neighbors": [
+                3,
+                5,
+                7,
+                9,
+                11,
+                15,
+                21
+            ],
+            "weights": [
+                "uniform",
+                "distance"
+            ],
+            "p": [
+                1,
+                2
             ]
         }
     }
