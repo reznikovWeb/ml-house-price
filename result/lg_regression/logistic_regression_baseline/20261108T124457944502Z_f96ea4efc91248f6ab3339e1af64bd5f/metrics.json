@@ -1,6 +1,6 @@
 {
     "experiment_name": "logistic_regression_baseline",
-    "run_id": "20261108T111003006510Z_85de576a22f643478807b0112eea1539",
+    "run_id": "20261108T124457944502Z_f96ea4efc91248f6ab3339e1af64bd5f",
     "scoring": "f1",
     "best_cv_score": 0.7740275261667835,
     "cv_fold_scores": [

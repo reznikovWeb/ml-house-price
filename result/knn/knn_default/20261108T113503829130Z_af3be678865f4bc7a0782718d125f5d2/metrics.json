@@ -1,6 +1,6 @@
 {
     "experiment_name": "knn_default",
-    "run_id": "20261108T112425781293Z_c39e3d1e00474429bb4b53c4310a06d4",
+    "run_id": "20261108T113503829130Z_af3be678865f4bc7a0782718d125f5d2",
     "scoring": "f1",
     "best_cv_score": 0.7434046068355417,
     "cv_fold_scores": [

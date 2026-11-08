@@ -4,7 +4,7 @@
 
 | Поле | Назначение |
 | --- | --- |
-| `general.experiment_name` | Имя эксперимента; запуски сохраняются в `result/<experiment_name>/<run_id>` |
+| `general.experiment_name` | Имя эксперимента; запуски сохраняются в `result/<model>/<experiment_name>/<run_id>` |
 | `general.seed` | Seed разбиений и значение по умолчанию для случайности моделей |
 | `model.name` | Алгоритм: `lg_regression`, `knn`, `decision_tree`, `random_forest`, `catboost` (строка или `Models`) |
 | `model.backend` | Сейчас поддерживается `sklearn`, включая sklearn-интерфейс CatBoost |
@@ -40,7 +40,10 @@ KNN не имеет параметра случайности.
 при подборе, `test_score` — оценка на отдельной тестовой части с той же метрикой.
 После оценки новый pipeline обучается на всём train для submission.
 Каждое сохранение создаёт уникальный `run_id` (время UTC и UUID). Результаты
-находятся в `result/<experiment_name>/<run_id>/`; предыдущие запуски сохраняются.
+находятся в `result/<model>/<experiment_name>/<run_id>/`; предыдущие запуски сохраняются.
+Папка `<model>` определяется значением `model.name`: например, `lg_regression`
+или `knn`. Внутри неё каждый эксперимент имеет отдельную папку, а каждый
+повторный запуск — собственный `run_id`.
 Функция `run(config)` возвращает путь к папке запуска.
 
 | Файл | Содержимое |
@@ -51,7 +54,7 @@ KNN не имеет параметра случайности.
 | `submission.csv` | Предсказания с исходными PassengerId |
 
 Оценки фолдов берутся из подбора на обучающей части до финального обучения
-на всём train. Ноутбук `notebooks/02_result_analysis.ipynb` читает как новые
+на всём train. Ноутбук `notebooks/03_result_analysis.ipynb` читает как новые
 папки запусков, так и старые результаты без `run_id`.
 
 Загрузка pipeline в окружении проекта и предсказание по сырым данным:
@@ -60,7 +63,7 @@ KNN не имеет параметра случайности.
 import pickle
 from src.data import load_data
 
-with open("result/<experiment_name>/<run_id>/pipeline.pkl", "rb") as file:
+with open("result/<model>/<experiment_name>/<run_id>/pipeline.pkl", "rb") as file:
     pipeline = pickle.load(file)
 predictions = pipeline.predict(load_data("data/test.csv"))
 ```

@@ -13,6 +13,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 from config import config
+from const import Models
 from src.data import load_data
 from src.model import get_model
 from src.preprocessing import TitanicPreprocessor
@@ -119,10 +120,11 @@ def test(config, model):
 
 
 def save_results(config, predictions, cv_results):
+    model_name = Models(config.model.name).value
     experiment_name = config.general.experiment_name
     run_id = f"{datetime.now(timezone.utc):%Y%m%dT%H%M%S%fZ}_{uuid4().hex}"
 
-    result_dir = Path("result") / str(experiment_name) / run_id
+    result_dir = Path("result") / model_name / str(experiment_name) / run_id
     result_dir.mkdir(parents=True, exist_ok=False)
 
     config_snapshot = OmegaConf.to_container(config, resolve=True, enum_to_str=True)

@@ -4,7 +4,7 @@ from const import Models
 
 config = {
     "general": {
-        "experiment_name": "knn_default",
+        "experiment_name": "logistic_regression_baseline",
         "seed": 42,
     },
     "paths": {
@@ -20,16 +20,20 @@ config = {
         "test_size": 0.2,
     },
     "model": {
-        "name": Models.KNN,
+        "name": Models.LG_REGRESSION,
         "backend": "sklearn",
-        "params": {},
+        "params": {
+            "max_iter": 1000,
+        },
     },
     "training": {},  # Настройки цикла обучения появятся при подключении PyTorch.
     "search": {
         "param_grid": {
-            "n_neighbors": [3, 5, 7, 9, 11, 15, 21],
-            "weights": ["uniform", "distance"],
-            "p": [1, 2],  # Manhattan и Euclidean соответственно.
+            "C": [0.001, 0.01, 0.1, 0.5, 1.0, 10.0, 100.0],
+            "solver": ["liblinear"],
+            "l1_ratio": [0.0, 1.0],  # L2 и L1 соответственно.
+            "class_weight": [None, "balanced"],
+            "fit_intercept": [True, False],
         },
     },
 }
