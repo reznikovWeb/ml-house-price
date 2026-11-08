@@ -4,7 +4,7 @@
 
 | Поле | Назначение |
 | --- | --- |
-| `general.experiment_name` | Имя эксперимента и папки `result/<experiment_name>` |
+| `general.experiment_name` | Имя эксперимента; запуски сохраняются в `result/<experiment_name>/<run_id>` |
 | `general.seed` | Seed разбиений и значение по умолчанию для случайности моделей |
 | `model.name` | Алгоритм: `lg_regression`, `knn`, `decision_tree`, `random_forest`, `catboost` (строка или `Models`) |
 | `model.backend` | Сейчас поддерживается `sklearn`, включая sklearn-интерфейс CatBoost |
@@ -37,5 +37,31 @@ DecisionTree и RandomForest получают `random_state`, CatBoost — `rand
 Подбор параметров использует обучающую часть данных. `best_cv_score` — оценка
 при подборе, `test_score` — оценка на отдельной тестовой части с той же метрикой.
 После оценки новый pipeline обучается на всём train для submission.
-В папку эксперимента сохраняются `metrics.json` с полной конфигурацией
-и `submission.csv`. Повторный запуск с тем же именем перезаписывает эти файлы.
+Каждое сохранение создаёт уникальный `run_id` (время UTC и UUID). Результаты
+находятся в `result/<experiment_name>/<run_id>/`; предыдущие запуски сохраняются.
+Функция `run(config)` возвращает путь к папке запуска.
+
+| Файл | Содержимое |
+| --- | --- |
+| `pipeline.pkl` | Финальный pipeline: обученные preprocessing, scaler и модель |
+| `config.json` | Полная конфигурация с разрешёнными значениями интерполяций |
+| `metrics.json` | `run_id`, название метрики, CV/test score, оценки каждого фолда лучшего кандидата и выбранные параметры |
+| `submission.csv` | Предсказания с исходными PassengerId |
+
+Оценки фолдов берутся из подбора на обучающей части до финального обучения
+на всём train. Ноутбук `notebooks/02_result_analysis.ipynb` читает как новые
+папки запусков, так и старые результаты без `run_id`.
+
+Загрузка pipeline в окружении проекта и предсказание по сырым данным:
+
+```python
+import pickle
+from src.data import load_data
+
+with open("result/<experiment_name>/<run_id>/pipeline.pkl", "rb") as file:
+    pipeline = pickle.load(file)
+predictions = pipeline.predict(load_data("data/test.csv"))
+```
+
+Проверки сохранения и восстановления артефактов:
+`.venv/bin/python -m unittest discover -s tests -v`.
