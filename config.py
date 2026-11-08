@@ -29,7 +29,11 @@ config = {
     "training": {},  # Настройки цикла обучения появятся при подключении PyTorch.
     "search": {
         "param_grid": {
-            "C": [0.1, 1.0, 10.0],
+            "C": [0.001, 0.01, 0.1, 0.5, 1.0, 10.0, 100.0],
+            "solver": ["liblinear"],
+            "l1_ratio": [0.0, 1.0],  # L2 и L1 соответственно.
+            "class_weight": [None, "balanced"],
+            "fit_intercept": [True, False],
         },
     },
 }

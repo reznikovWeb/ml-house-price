@@ -40,7 +40,7 @@ def get_model(config):
         Models.CATBOOST: CatBoostClassifier,
     }
 
-    if name in (Models.DECISION_TREE, Models.RANDOM_FOREST):
+    if name in (Models.LG_REGRESSION, Models.DECISION_TREE, Models.RANDOM_FOREST):
         params.setdefault("random_state", config.general.seed)
     elif name == Models.CATBOOST:
         params.setdefault("random_seed", config.general.seed)

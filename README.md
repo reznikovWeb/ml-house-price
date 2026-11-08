@@ -30,8 +30,10 @@ config.model.params = {"n_estimators": 100}
 config.search.param_grid = {"max_depth": [4, 6, 8]}
 ```
 
-DecisionTree и RandomForest получают `random_state`, CatBoost — `random_seed`
-из `general.seed`, если соответствующий параметр явно не задан в `model.params`.
+LogisticRegression, DecisionTree и RandomForest получают `random_state`,
+CatBoost — `random_seed` из `general.seed` в фабрике `src/model.py`, если
+соответствующий параметр явно не задан в `model.params`.
+KNN не имеет параметра случайности.
 Другие backend пока завершаются с сообщением о том, что они не поддерживаются.
 
 Подбор параметров использует обучающую часть данных. `best_cv_score` — оценка
