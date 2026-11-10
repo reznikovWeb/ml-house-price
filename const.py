@@ -7,4 +7,5 @@ class Models(Enum):
     DECISION_TREE = "decision_tree"
     RANDOM_FOREST = "random_forest"
     CATBOOST = "catboost"
+    XGBOOST = "xgboost"
     DL_MODEL1 = "dl_model1"

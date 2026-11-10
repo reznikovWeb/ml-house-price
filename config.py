@@ -4,7 +4,7 @@ from const import Models
 
 config = {
     "general": {
-        "experiment_name": "nn_model_default",
+        "experiment_name": "xgboost_default",
         "seed": 42,
     },
     "paths": {
@@ -20,19 +20,26 @@ config = {
         "test_size": 0.2,
     },
     "model": {
-        "name": Models.DL_MODEL1,
-        "backend": "pytorch",
+        "name": Models.XGBOOST,
+        "backend": "sklearn",
         "params": {
-            "hidden_units": 8,
+            "subsample": 0.8,
+            "colsample_bytree": 0.8,
+            "min_child_weight": 1,
+            "reg_alpha": 0.0,
+            "reg_lambda": 1.0,
+            "eval_metric": "logloss",
+            "tree_method": "hist",
+            "n_jobs": -1,
         },
     },
-    "training": {
-        "epochs": 100,
-        "batch_size": 32,
-        "learning_rate": 0.01,
-    },
+    "training": {},
     "search": {
-        "param_grid": {},
+        "param_grid": {
+            "n_estimators": [100, 200, 300],
+            "max_depth": [2, 3, 4],
+            "learning_rate": [0.03, 0.05, 0.1],
+        },
     },
 }
 

@@ -6,8 +6,8 @@
 | --- | --- |
 | `general.experiment_name` | Имя эксперимента; запуски сохраняются в `result/<model>/<experiment_name>/<run_id>` |
 | `general.seed` | Seed разбиений и значение по умолчанию для случайности моделей |
-| `model.name` | Алгоритм: `lg_regression`, `knn`, `decision_tree`, `random_forest`, `catboost`, `dl_model1` (строка или `Models`) |
-| `model.backend` | `sklearn` (включая CatBoost) или `pytorch` (для `dl_model1`) |
+| `model.name` | Алгоритм: `lg_regression`, `knn`, `decision_tree`, `random_forest`, `catboost`, `xgboost`, `dl_model1` (строка или `Models`) |
+| `model.backend` | `sklearn` (включая CatBoost и XGBoost) или `pytorch` (для `dl_model1`) |
 | `model.params` | Параметры конструктора модели с одиночными значениями |
 | `search.param_grid` | Перебираемые параметры модели со списками значений, без префикса `model__` |
 | `training` | Для PyTorch: `epochs`, `batch_size`, `learning_rate`; для sklearn — `{}` |
@@ -30,10 +30,23 @@ config.model.params = {"n_estimators": 100}
 config.search.param_grid = {"max_depth": [4, 6, 8]}
 ```
 
-LogisticRegression, DecisionTree и RandomForest получают `random_state`,
+LogisticRegression, DecisionTree, RandomForest и XGBoost получают `random_state`,
 CatBoost — `random_seed` из `general.seed` в фабрике `src/model.py`, если
 соответствующий параметр явно не задан в `model.params`.
 KNN не имеет параметра случайности.
+
+Для XGBoost на macOS требуется OpenMP: `brew install libomp`.
+Пример настройки:
+
+```python
+config.model = {
+    "name": Models.XGBOOST,
+    "backend": "sklearn",
+    "params": {"n_estimators": 100, "max_depth": 3, "learning_rate": 0.1},
+}
+config.training = {}
+config.search.param_grid = {}
+```
 
 Подбор параметров использует обучающую часть данных. `best_cv_score` — оценка
 при подборе, `test_score` — оценка на отдельной тестовой части с той же метрикой.
@@ -56,7 +69,7 @@ KNN не имеет параметра случайности.
 ожидаемой функцией потерь, и настройки `training.epochs`, `training.batch_size`,
 `training.learning_rate`. Адаптер вызывает этот цикл внутри `fit()`.
 
-Пример переключения на PyTorch (текущий `config.py` остаётся с CatBoost):
+Пример переключения на PyTorch (текущий `config.py` использует XGBoost):
 
 ```python
 config.general.experiment_name = "dl_model1_baseline"
