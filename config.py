@@ -4,7 +4,7 @@ from const import Models
 
 config = {
     "general": {
-        "experiment_name": "xgboost_default",
+        "experiment_name": "voting_rf_lr",
         "seed": 42,
     },
     "paths": {
@@ -20,25 +20,19 @@ config = {
         "test_size": 0.2,
     },
     "model": {
-        "name": Models.XGBOOST,
+        "name": Models.VOTING,
         "backend": "sklearn",
         "params": {
-            "subsample": 0.8,
-            "colsample_bytree": 0.8,
-            "min_child_weight": 1,
-            "reg_alpha": 0.0,
-            "reg_lambda": 1.0,
-            "eval_metric": "logloss",
-            "tree_method": "hist",
-            "n_jobs": -1,
+            "voting": "soft",
+            "random_forest": {"n_estimators": 200, "n_jobs": -1},
+            "logistic_regression": {"max_iter": 1000},
         },
     },
     "training": {},
     "search": {
         "param_grid": {
-            "n_estimators": [100, 200, 300],
-            "max_depth": [2, 3, 4],
-            "learning_rate": [0.03, 0.05, 0.1],
+            "rf__max_depth": [4, 6],
+            "lr__C": [0.1, 1.0],
         },
     },
 }

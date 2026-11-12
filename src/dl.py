@@ -71,8 +71,6 @@ def train_dl(config, model, X, y, criterion):
 
 
 class TorchClassifier(ClassifierMixin, BaseEstimator):
-    """Бинарный классификатор: каждый fit создаёт и обучает новую DlModel1."""
-
     def __init__(
         self,
         hidden_units=8,

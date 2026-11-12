@@ -1,6 +1,6 @@
 from catboost import CatBoostClassifier
 from omegaconf import OmegaConf
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import RandomForestClassifier, VotingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.tree import DecisionTreeClassifier
@@ -19,6 +19,21 @@ def get_model(config):
         training = OmegaConf.to_container(config.training, resolve=True)
         params.setdefault("random_state", config.general.seed)
         return TorchClassifier(**params, **training)
+
+    if name == Models.VOTING:
+        rf_params = params.pop("random_forest", {})
+        lr_params = params.pop("logistic_regression", {})
+        rf_params.setdefault("random_state", config.general.seed)
+        lr_params.setdefault("random_state", config.general.seed)
+        lr_params.setdefault("max_iter", 1000)
+        params.setdefault("voting", "soft")
+        return VotingClassifier(
+            estimators=[
+                ("rf", RandomForestClassifier(**rf_params)),
+                ("lr", LogisticRegression(**lr_params)),
+            ],
+            **params,
+        )
 
     factories = {
         Models.LG_REGRESSION: LogisticRegression,
