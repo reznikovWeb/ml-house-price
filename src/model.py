@@ -57,3 +57,4 @@ def get_model(config):
         params.setdefault("random_seed", config.general.seed)
 
     return factories[name](**params)
+print('asdas')

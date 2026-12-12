@@ -26,43 +26,32 @@ class DlModel1(nn.Module):
 
 def train_dl(config, model, X, y, criterion):
     """Обучение готовой сети на уже преобразованных признаках.
-
     Подготовка фолдов и выбор архитектуры остаются вне цикла обучения.
     Функция потерь передаётся явно и определяет требуемую форму target.
     """
-    epochs = config.training.epochs
-    batch_size = config.training.batch_size
-    learning_rate = config.training.learning_rate
-    if epochs < 1 or batch_size < 1 or learning_rate <= 0:
-        raise ValueError(
-            "epochs, batch_size и learning_rate должны быть положительными"
-        )
-
     device = "cuda" if torch.cuda.is_available() else "cpu"
+
     model.to(device)
-    features = torch.tensor(X, dtype=torch.float32)
-    targets = torch.tensor(y, dtype=torch.float32)
+    features = torch.tensor(X, dtype=torch.float32).to(device=device)
+    targets = torch.tensor(y, dtype=torch.float32).to(device=device)
+
     generator = torch.Generator().manual_seed(config.general.seed)
-    batches = DataLoader(
-        TensorDataset(features, targets),
-        batch_size=batch_size,
+
+    dataset = TensorDataset(features, targets)
+    loader = DataLoader(
+        dataset,
+        batch_size=config.training.batch_size,
         shuffle=True,
         generator=generator,
     )
-    optimizer = torch.optim.SGD(model.parameters(), lr=learning_rate)
+    optimizer = torch.optim.SGD(model.parameters(), lr=config.training.learning_rate)
 
-    model.train()
-    for _ in range(epochs):
-        for features_batch, targets_batch in batches:
-            features_batch = features_batch.to(device)
-            targets_batch = targets_batch.to(device)
+    for _ in range(config.training.epochs):
+        model.train()
+
+        for features_batch, targets_batch in loader:
             optimizer.zero_grad()
             logits = model(features_batch)
-            if logits.shape != targets_batch.shape:
-                raise ValueError(
-                    f"Формы логитов {tuple(logits.shape)} и target "
-                    f"{tuple(targets_batch.shape)} должны совпадать"
-                )
             loss = criterion(logits, targets_batch)
             loss.backward()
             optimizer.step()
@@ -79,6 +68,7 @@ class TorchClassifier(ClassifierMixin, BaseEstimator):
         learning_rate=0.01,
         random_state=42,
     ):
+        # Sklearn requirement
         self.hidden_units = hidden_units
         self.epochs = epochs
         self.batch_size = batch_size
@@ -88,17 +78,14 @@ class TorchClassifier(ClassifierMixin, BaseEstimator):
     def fit(self, X, y):
         X = np.asarray(X, dtype=np.float32)
         y = np.asarray(y)
-        if X.ndim != 2:
-            raise ValueError("X должен иметь форму (число строк, число признаков)")
-        if y.ndim == 2 and y.shape[1] == 1:
-            y = y[:, 0]
-        if y.ndim != 1 or len(y) != len(X):
-            raise ValueError("y должен содержать одну метку для каждой строки X")
+        # Sklearn requirement
         self.n_features_in_ = X.shape[1]
         self.classes_ = np.unique(y)
+
         if not np.array_equal(self.classes_, [0, 1]):
             raise ValueError("TorchClassifier ожидает два класса: 0 и 1")
 
+        # Train model
         torch.manual_seed(self.random_state)
         self.model_ = DlModel1(
             X.shape[1], output_features=1, hidden_units=self.hidden_units
