@@ -13,7 +13,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 from config import config
-from const import Models
+from src.const import ClassicModels
 from src.data import load_data
 from src.model import get_model
 from src.preprocessing import TitanicPreprocessor
@@ -40,6 +40,7 @@ def make_pipeline(model):
 
 def cross_validation(config, X, y):
     pipeline = make_pipeline(get_model(config))
+
     param_grid = OmegaConf.to_container(config.search.param_grid, resolve=True)
     param_grid = {f"model__{key}": value for key, value in param_grid.items()}
 
@@ -118,7 +119,7 @@ def test(config, model):
 
 
 def save_results(config, predictions, cv_results):
-    model_name = Models(config.model.name).value
+    model_name = ClassicModels(config.model.name).value
     experiment_name = config.general.experiment_name
     run_id = f"{datetime.now(UTC):%Y%m%dT%H%M%S%fZ}_{uuid4().hex}"
 

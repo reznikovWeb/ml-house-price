@@ -1,10 +1,10 @@
 from omegaconf import OmegaConf
 
-from const import Models
+from src.const import ClassicModels, NNModel
 
 config = {
     "general": {
-        "experiment_name": "voting_rf_lr",
+        "experiment_name": "test",
         "seed": 42,
     },
     "paths": {
@@ -20,8 +20,7 @@ config = {
         "test_size": 0.2,
     },
     "model": {
-        "name": Models.VOTING,
-        "backend": "sklearn",
+        "name": NNModel.DL_MODEL1,
         "params": {
             "voting": "soft",
             "random_forest": {"n_estimators": 200, "n_jobs": -1},
