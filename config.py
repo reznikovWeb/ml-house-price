@@ -20,10 +20,8 @@ config = {
         "test_size": 0.2,
     },
     "model": {
-        "name": NNModel.DL_MODEL1,
-        "params": {
-            "hidden_units": 8,
-        },
+        "name": NNModel.MLP,
+        "params": {"hidden": (128, 64), "out_features": 1},
     },
     "training": {
         "batch_size": 32,
@@ -34,6 +32,6 @@ config = {
         "param_grid": {},
     },
 }
-
+# Если хотим перебирать параметры для DL, то в param_grid нужно передать такую же структуру как и в TorchClassifier.
 
 config = OmegaConf.create(config)

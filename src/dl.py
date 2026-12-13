@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import torch
@@ -9,23 +9,44 @@ from torch.utils.data import DataLoader, TensorDataset
 
 
 class DlModel1(nn.Module):
-    def __init__(self, input_features, output_features, hidden_units=8):
+    def __init__(self, in_features, out_features, hidden=8):
         super().__init__()
         self.linear_layer_stack = nn.Sequential(
-            nn.Linear(in_features=input_features, out_features=hidden_units),
+            nn.Linear(in_features=in_features, out_features=hidden),
             nn.ReLU(),
-            nn.Linear(in_features=hidden_units, out_features=hidden_units),
+            nn.Linear(in_features=hidden, out_features=hidden),
             nn.ReLU(),
-            nn.Linear(in_features=hidden_units, out_features=output_features),
+            nn.Linear(in_features=hidden, out_features=out_features),
         )
 
     def forward(self, x):
         return self.linear_layer_stack(x)
 
 
+class MLP(nn.Module):
+    def __init__(self, in_features, out_features, hidden=(128, 64), p_drop=0.3):
+        super().__init__()
+        layers = []
+        prev = in_features
+        for h in hidden:
+            layers += [
+                nn.Linear(prev, h),
+                nn.BatchNorm1d(h),
+                nn.ReLU(),
+                nn.Dropout(p_drop),
+            ]
+            prev = h
+        layers += [nn.Linear(prev, out_features)]
+        self.net = nn.Sequential(*layers)
+
+    def forward(self, x):
+        return self.net(x)
+
+
 @dataclass(kw_only=True, repr=False, eq=False)
 class TorchClassifier(ClassifierMixin, BaseEstimator):
-    hidden_units: int
+    model_class: type[nn.Module]
+    model_params: dict = field(default_factory=dict)
     epochs: int
     batch_size: int
     learning_rate: float
@@ -48,10 +69,9 @@ class TorchClassifier(ClassifierMixin, BaseEstimator):
         device = "cuda" if torch.cuda.is_available() else "cpu"
         torch.manual_seed(self.random_state)
 
-        self.model_ = DlModel1(
-            X.shape[1],
-            output_features=1,
-            hidden_units=self.hidden_units,
+        self.model_ = self.model_class(
+            in_features=X.shape[1],
+            **self.model_params,
         )
         self.model_.to(device)
 
@@ -65,7 +85,11 @@ class TorchClassifier(ClassifierMixin, BaseEstimator):
             shuffle=True,
             generator=torch.Generator().manual_seed(self.random_state),
         )
-        optimizer = torch.optim.SGD(self.model_.parameters(), lr=self.learning_rate)
+        optimizer = torch.optim.AdamW(
+            self.model_.parameters(),
+            lr=self.learning_rate,
+            weight_decay=1e-4,
+        )
         loss_fn = nn.BCEWithLogitsLoss()
 
         for _ in range(self.epochs):

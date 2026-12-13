@@ -1,15 +1,21 @@
 from src.const import ClassicModels, NNModel
-from src.dl import TorchClassifier
+from src.dl import DlModel1, MLP, TorchClassifier
+from omegaconf import OmegaConf
 from catboost import CatBoostClassifier
 from xgboost import XGBClassifier
 
 
 def get_nn_model(config) -> TorchClassifier:
+    model_classes = {
+        NNModel.DL_MODEL1: DlModel1,
+        NNModel.MLP: MLP,
+    }
     return TorchClassifier(
+        model_class=model_classes[config.model.name],
+        model_params=config.model.params,
         batch_size=config.training.batch_size,
         epochs=config.training.epochs,
         learning_rate=config.training.learning_rate,
-        hidden_units=config.model.params.hidden_units,
         random_state=config.general.seed,
     )
 
