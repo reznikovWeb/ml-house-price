@@ -7,7 +7,17 @@ from sklearn.tree import DecisionTreeClassifier
 from xgboost import XGBClassifier
 
 from src.const import ClassicModels, NNModel
-from src.dl import DlModel1, TorchClassifier
+from src.dl import DlModel1, TorchClassifier, TorchClassifierParams
+
+
+def get_nn_params(config) -> TorchClassifierParams:
+    return {
+        "batch_size": config.training.batch_size,
+        "epochs": config.training.epochs,
+        "learning_rate": config.training.learning_rate,
+        "hidden_units": config.model.params.hidden_units,
+        "random_state": config.general.seed,
+    }
 
 
 def get_model(config):
@@ -16,7 +26,7 @@ def get_model(config):
     training_params = config.training
 
     if isinstance(model_name, NNModel):
-        return TorchClassifier(**model_params, **training_params)
+        return TorchClassifier(**get_nn_params(config))
     elif isinstance(model_name, ClassicModels):
         pass
     else:

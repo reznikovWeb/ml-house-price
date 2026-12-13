@@ -1,8 +1,7 @@
-"""PyTorch-сеть, цикл обучения и адаптер для общего pipeline."""
+from typing import TypedDict, Unpack
 
 import numpy as np
 import torch
-from omegaconf import OmegaConf
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.utils.validation import check_is_fitted
 from torch import nn
@@ -24,56 +23,22 @@ class DlModel1(nn.Module):
         return self.linear_layer_stack(x)
 
 
-def train_dl(config, model, X, y, criterion):
-    """Обучение готовой сети на уже преобразованных признаках.
-    Подготовка фолдов и выбор архитектуры остаются вне цикла обучения.
-    Функция потерь передаётся явно и определяет требуемую форму target.
-    """
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-
-    model.to(device)
-    features = torch.tensor(X, dtype=torch.float32).to(device=device)
-    targets = torch.tensor(y, dtype=torch.float32).to(device=device)
-
-    generator = torch.Generator().manual_seed(config.general.seed)
-
-    dataset = TensorDataset(features, targets)
-    loader = DataLoader(
-        dataset,
-        batch_size=config.training.batch_size,
-        shuffle=True,
-        generator=generator,
-    )
-    optimizer = torch.optim.SGD(model.parameters(), lr=config.training.learning_rate)
-
-    for _ in range(config.training.epochs):
-        model.train()
-
-        for features_batch, targets_batch in loader:
-            optimizer.zero_grad()
-            logits = model(features_batch)
-            loss = criterion(logits, targets_batch)
-            loss.backward()
-            optimizer.step()
-
-    return model
+class TorchClassifierParams(TypedDict):
+    hidden_units: int
+    epochs: int
+    batch_size: int
+    learning_rate: int
+    random_state: int
 
 
 class TorchClassifier(ClassifierMixin, BaseEstimator):
-    def __init__(
-        self,
-        hidden_units=8,
-        epochs=100,
-        batch_size=32,
-        learning_rate=0.01,
-        random_state=42,
-    ):
+    def __init__(self, **kwargs: Unpack[TorchClassifierParams]):
         # Sklearn requirement
-        self.hidden_units = hidden_units
-        self.epochs = epochs
-        self.batch_size = batch_size
-        self.learning_rate = learning_rate
-        self.random_state = random_state
+        self.hidden_units = kwargs["hidden_units"]
+        self.epochs = kwargs["epochs"]
+        self.batch_size = kwargs["batch_size"]
+        self.learning_rate = kwargs["learning_rate"]
+        self.random_state = kwargs["random_state"]
 
     def fit(self, X, y):
         X = np.asarray(X, dtype=np.float32)
@@ -82,31 +47,46 @@ class TorchClassifier(ClassifierMixin, BaseEstimator):
         self.n_features_in_ = X.shape[1]
         self.classes_ = np.unique(y)
 
-        if not np.array_equal(self.classes_, [0, 1]):
-            raise ValueError("TorchClassifier ожидает два класса: 0 и 1")
-
-        # Train model
-        torch.manual_seed(self.random_state)
-        self.model_ = DlModel1(
-            X.shape[1], output_features=1, hidden_units=self.hidden_units
-        )
-        training_config = OmegaConf.create(
-            {
-                "general": {"seed": self.random_state},
-                "training": {
-                    "epochs": self.epochs,
-                    "batch_size": self.batch_size,
-                    "learning_rate": self.learning_rate,
-                },
-            }
-        )
-        train_dl(
-            training_config, self.model_, X, y.reshape(-1, 1), nn.BCEWithLogitsLoss()
-        )
+        self.train(X, y.reshape(-1, 1))
         # Сохранённый pipeline можно загрузить и в окружении без CUDA.
         self.model_.cpu()
 
         return self
+
+    def train(self, X, y):
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+
+        self.model_ = DlModel1(
+            X.shape[1],
+            output_features=1,
+            hidden_units=self.hidden_units,
+        )
+        self.model_.to(device)
+
+        torch.manual_seed(self.random_state)
+
+        X = torch.tensor(X, dtype=torch.float32).to(device=device)
+        y = torch.tensor(y, dtype=torch.float32).to(device=device)
+
+        dataset = TensorDataset(X, y)
+        loader = DataLoader(
+            dataset,
+            batch_size=self.batch_size,
+            shuffle=True,
+            generator=torch.Generator().manual_seed(self.random_state),
+        )
+        optimizer = torch.optim.SGD(self.model_.parameters(), lr=self.learning_rate)
+        loss_fn = nn.BCEWithLogitsLoss()
+
+        for _ in range(self.epochs):
+            self.model_.train()
+
+            for X_batch, y_batch in loader:
+                optimizer.zero_grad()
+                logits = self.model_(X_batch)
+                loss = loss_fn(logits, y_batch)
+                loss.backward()
+                optimizer.step()
 
     def predict_proba(self, X):
         check_is_fitted(self, "model_")

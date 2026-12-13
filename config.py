@@ -22,17 +22,16 @@ config = {
     "model": {
         "name": NNModel.DL_MODEL1,
         "params": {
-            "voting": "soft",
-            "random_forest": {"n_estimators": 200, "n_jobs": -1},
-            "logistic_regression": {"max_iter": 1000},
+            "hidden_units": 1,
         },
     },
-    "training": {},
+    "training": {
+        "batch_size": 2,
+        "epochs": 2,
+        "learning_rate": 0.01,
+    },
     "search": {
-        "param_grid": {
-            "rf__max_depth": [4, 6],
-            "lr__C": [0.1, 1.0],
-        },
+        "param_grid": {},
     },
 }
 

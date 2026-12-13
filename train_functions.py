@@ -40,7 +40,6 @@ def make_pipeline(model):
 
 def cross_validation(config, X, y):
     pipeline = make_pipeline(get_model(config))
-
     param_grid = OmegaConf.to_container(config.search.param_grid, resolve=True)
     param_grid = {f"model__{key}": value for key, value in param_grid.items()}
 
@@ -52,6 +51,7 @@ def cross_validation(config, X, y):
         scoring=config.cross_val.scoring,
         refit=True,  # Обучение лучшего pipeline на всех данных, переданных в поиск.
     )
+    print(grid_model)
     grid_model.fit(X, y)
 
     best_index = grid_model.best_index_
