@@ -22,12 +22,12 @@ config = {
     "model": {
         "name": NNModel.DL_MODEL1,
         "params": {
-            "hidden_units": 1,
+            "hidden_units": 8,
         },
     },
     "training": {
-        "batch_size": 2,
-        "epochs": 2,
+        "batch_size": 32,
+        "epochs": 100,
         "learning_rate": 0.01,
     },
     "search": {

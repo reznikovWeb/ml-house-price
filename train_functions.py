@@ -1,6 +1,7 @@
 import json
 import pickle
 from datetime import UTC, datetime
+from enum import Enum
 from pathlib import Path
 from uuid import uuid4
 
@@ -12,8 +13,6 @@ from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_sp
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-from config import config
-from src.const import ClassicModels
 from src.data import load_data
 from src.model import get_model
 from src.preprocessing import TitanicPreprocessor
@@ -51,7 +50,7 @@ def cross_validation(config, X, y):
         scoring=config.cross_val.scoring,
         refit=True,  # Обучение лучшего pipeline на всех данных, переданных в поиск.
     )
-    print(grid_model)
+
     grid_model.fit(X, y)
 
     best_index = grid_model.best_index_
@@ -102,28 +101,24 @@ def train(config):
     return cv_results
 
 
-def test(config, model):
-    # Load data
+def save_results(config, train_results):
+    # Load test data
     test_data = load_data(config.paths.path_to_test_csv)
-    passenger_ids = test_data["PassengerId"]
 
-    # Predictions
-    y_pred = model.predict(test_data)
-
-    return pd.DataFrame(
+    # Predictions for test data
+    model = train_results["best_pipeline"]
+    predictions = pd.DataFrame(
         {
-            "PassengerId": passenger_ids,
-            "Survived": y_pred,
+            "PassengerId": test_data["PassengerId"],
+            "Survived": model.predict(test_data),
         }
     )
 
-
-def save_results(config, predictions, cv_results):
-    model_name = ClassicModels(config.model.name).value
+    model_name = config.model.name
     experiment_name = config.general.experiment_name
     run_id = f"{datetime.now(UTC):%Y%m%dT%H%M%S%fZ}_{uuid4().hex}"
 
-    result_dir = Path("result") / model_name / str(experiment_name) / run_id
+    result_dir = Path("result") / model_name.value / str(experiment_name) / run_id
     result_dir.mkdir(parents=True, exist_ok=False)
 
     config_snapshot = OmegaConf.to_container(config, resolve=True, enum_to_str=True)
@@ -132,7 +127,7 @@ def save_results(config, predictions, cv_results):
 
     # Финальный pipeline включает обученные preprocessing, scaler и модель.
     with open(result_dir / "pipeline.pkl", "wb") as file:
-        pickle.dump(cv_results["best_pipeline"], file, protocol=pickle.HIGHEST_PROTOCOL)
+        pickle.dump(model, file, protocol=pickle.HIGHEST_PROTOCOL)
 
     # Save submission
     predictions.to_csv(result_dir / "submission.csv", index=False)
@@ -142,10 +137,10 @@ def save_results(config, predictions, cv_results):
         "experiment_name": str(experiment_name),
         "run_id": run_id,
         "scoring": config.cross_val.scoring,
-        "best_cv_score": float(cv_results["best_cv_score"]),
-        "cv_fold_scores": cv_results["cv_fold_scores"],
-        "test_score": float(cv_results["test_score"]),
-        "best_params": cv_results["best_params"],
+        "best_cv_score": float(train_results["best_cv_score"]),
+        "cv_fold_scores": train_results["cv_fold_scores"],
+        "test_score": float(train_results["test_score"]),
+        "best_params": train_results["best_params"],
     }
 
     with open(result_dir / "metrics.json", "w", encoding="utf-8") as file:
@@ -155,20 +150,9 @@ def save_results(config, predictions, cv_results):
 
 
 def run(config):
-    cv_results = train(config)
+    train_results = train(config)
 
-    if cv_results is None:
+    if train_results is None:
         return
 
-    model = cv_results["best_pipeline"]
-    predictions = test(config, model)
-
-    return save_results(
-        config=config,
-        predictions=predictions,
-        cv_results=cv_results,
-    )
-
-
-if __name__ == "__main__":
-    run(config)
+    return save_results(config=config, train_results=train_results)

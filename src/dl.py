@@ -1,4 +1,4 @@
-from typing import TypedDict, Unpack
+from dataclasses import dataclass
 
 import numpy as np
 import torch
@@ -23,22 +23,13 @@ class DlModel1(nn.Module):
         return self.linear_layer_stack(x)
 
 
-class TorchClassifierParams(TypedDict):
+@dataclass(kw_only=True, repr=False, eq=False)
+class TorchClassifier(ClassifierMixin, BaseEstimator):
     hidden_units: int
     epochs: int
     batch_size: int
-    learning_rate: int
+    learning_rate: float
     random_state: int
-
-
-class TorchClassifier(ClassifierMixin, BaseEstimator):
-    def __init__(self, **kwargs: Unpack[TorchClassifierParams]):
-        # Sklearn requirement
-        self.hidden_units = kwargs["hidden_units"]
-        self.epochs = kwargs["epochs"]
-        self.batch_size = kwargs["batch_size"]
-        self.learning_rate = kwargs["learning_rate"]
-        self.random_state = kwargs["random_state"]
 
     def fit(self, X, y):
         X = np.asarray(X, dtype=np.float32)
@@ -55,6 +46,7 @@ class TorchClassifier(ClassifierMixin, BaseEstimator):
 
     def train(self, X, y):
         device = "cuda" if torch.cuda.is_available() else "cpu"
+        torch.manual_seed(self.random_state)
 
         self.model_ = DlModel1(
             X.shape[1],
@@ -62,8 +54,6 @@ class TorchClassifier(ClassifierMixin, BaseEstimator):
             hidden_units=self.hidden_units,
         )
         self.model_.to(device)
-
-        torch.manual_seed(self.random_state)
 
         X = torch.tensor(X, dtype=torch.float32).to(device=device)
         y = torch.tensor(y, dtype=torch.float32).to(device=device)
