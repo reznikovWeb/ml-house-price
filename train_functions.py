@@ -1,7 +1,6 @@
 import json
 import pickle
 from datetime import UTC, datetime
-from enum import Enum
 from pathlib import Path
 from uuid import uuid4
 
@@ -18,34 +17,27 @@ from src.model import get_model
 from src.preprocessing import TitanicPreprocessor
 
 
-def make_cv(config):
-    return StratifiedKFold(
+def cross_validation(config, X, y):
+    pipeline = Pipeline(
+        [
+            ("preprocessor", TitanicPreprocessor()),
+            ("scaler", StandardScaler()),
+            ("model", get_model(config)),
+        ]
+    )
+    cv = StratifiedKFold(
         n_splits=config.cross_val.k,
         shuffle=config.cross_val.shuffle,
         random_state=config.general.seed if config.cross_val.shuffle else None,
     )
 
-
-def make_pipeline(model):
-    """Общая обработка сырых признаков перед обучением любой модели."""
-    return Pipeline(
-        [
-            ("preprocessor", TitanicPreprocessor()),
-            ("scaler", StandardScaler()),
-            ("model", model),
-        ]
-    )
-
-
-def cross_validation(config, X, y):
-    pipeline = make_pipeline(get_model(config))
     param_grid = OmegaConf.to_container(config.search.param_grid, resolve=True)
     param_grid = {f"model__{key}": value for key, value in param_grid.items()}
 
     # Init GridSearch
     grid_model = GridSearchCV(
         estimator=pipeline,
-        cv=make_cv(config),
+        cv=cv,
         param_grid=param_grid,
         scoring=config.cross_val.scoring,
         refit=True,  # Обучение лучшего pipeline на всех данных, переданных в поиск.
