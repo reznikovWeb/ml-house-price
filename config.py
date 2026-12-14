@@ -20,8 +20,8 @@ config = {
         "test_size": 0.2,
     },
     "model": {
-        "name": NNModel.MLP,
-        "params": {"hidden": (128, 64), "out_features": 1},
+        "name": ClassicModels.LG_REGRESSION,
+        "params": {},
     },
     "training": {
         "batch_size": 32,
