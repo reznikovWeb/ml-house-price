@@ -12,5 +12,4 @@ class ClassicModels(Enum):
 
 
 class NNModel(Enum):
-    DL_MODEL1 = "dl_model1"
     MLP = "mlp"

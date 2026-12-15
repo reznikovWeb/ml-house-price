@@ -8,21 +8,6 @@ from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
 
-class DlModel1(nn.Module):
-    def __init__(self, in_features, out_features=1, hidden=8):
-        super().__init__()
-        self.linear_layer_stack = nn.Sequential(
-            nn.Linear(in_features=in_features, out_features=hidden),
-            nn.ReLU(),
-            nn.Linear(in_features=hidden, out_features=hidden),
-            nn.ReLU(),
-            nn.Linear(in_features=hidden, out_features=out_features),
-        )
-
-    def forward(self, x):
-        return self.linear_layer_stack(x)
-
-
 class MLP(nn.Module):
     def __init__(self, in_features, out_features=1, hidden=(128, 64), p_drop=0.3):
         super().__init__()

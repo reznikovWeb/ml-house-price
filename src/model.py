@@ -7,16 +7,12 @@ from sklearn.tree import DecisionTreeClassifier
 from xgboost import XGBClassifier
 
 from src.const import ClassicModels, NNModel
-from src.dl import MLP, DlModel1, TorchClassifier
+from src.dl import MLP, TorchClassifier
 
 
 def get_nn_model(config) -> TorchClassifier:
-    model_classes = {
-        NNModel.DL_MODEL1: DlModel1,
-        NNModel.MLP: MLP,
-    }
     return TorchClassifier(
-        model_class=model_classes[config.model.name],
+        model_class=MLP,
         model_params=config.model.params,
         batch_size=config.training.batch_size,
         epochs=config.training.epochs,
