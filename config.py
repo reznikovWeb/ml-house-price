@@ -1,8 +1,15 @@
+from copy import deepcopy
+
 from omegaconf import OmegaConf
 
 from src.const import ClassicModels, NNModel
 
-config = {
+# ========================================
+# Настройка конфигов обучения
+# ========================================
+
+
+base_config = {
     "general": {
         "experiment_name": "test",
         "seed": 42,
@@ -20,18 +27,57 @@ config = {
         "test_size": 0.2,
     },
     "model": {
-        "name": ClassicModels.LG_REGRESSION,
+        "name": NNModel.MLP,
         "params": {},
     },
-    "training": {
-        "batch_size": 32,
-        "epochs": 100,
-        "learning_rate": 0.01,
-    },
+}
+
+config_training = {
+    "batch_size": 32,
+    "epochs": 100,
+    "learning_rate": 0.01,
+}
+
+config_grid_search = {
     "search": {
         "param_grid": {},
     },
 }
-# Если хотим перебирать параметры для DL, то в param_grid нужно передать такую же структуру как и в TorchClassifier.
 
-config = OmegaConf.create(config)
+
+# ========================================
+# Создание конфигов
+# ========================================
+def create_config(
+    base_config: dict,
+    config_training: dict | None = None,
+    config_grid_search: dict | None = None,
+):
+    config = deepcopy(base_config)
+    model_name = config["model"]["name"]
+
+    # Добавляем config_training, если DL
+    if isinstance(model_name, NNModel):
+        if config_training is None:
+            raise ValueError("Для нейросети необходимо передать config_training")
+
+        required_fields = ("batch_size", "epochs", "learning_rate")
+
+        for req_el in required_fields:
+            if config_training.get(req_el) is None:
+                raise ValueError(
+                    f"Заполните обязательное поле config_training: {req_el}"
+                )
+
+        config["training"] = deepcopy(config_training)
+
+    # Добавляем grid_search
+    if config_grid_search is not None:
+        config["search"] = deepcopy(config_grid_search["search"])
+    else:
+        config.setdefault("search", {"param_grid": {}})
+
+    return OmegaConf.create(config)
+
+
+config = create_config(base_config, config_training, config_grid_search)

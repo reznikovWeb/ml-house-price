@@ -9,7 +9,7 @@ from torch.utils.data import DataLoader, TensorDataset
 
 
 class DlModel1(nn.Module):
-    def __init__(self, in_features, out_features, hidden=8):
+    def __init__(self, in_features, out_features=1, hidden=8):
         super().__init__()
         self.linear_layer_stack = nn.Sequential(
             nn.Linear(in_features=in_features, out_features=hidden),
@@ -24,7 +24,7 @@ class DlModel1(nn.Module):
 
 
 class MLP(nn.Module):
-    def __init__(self, in_features, out_features, hidden=(128, 64), p_drop=0.3):
+    def __init__(self, in_features, out_features=1, hidden=(128, 64), p_drop=0.3):
         super().__init__()
         layers = []
         prev = in_features
