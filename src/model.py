@@ -21,8 +21,8 @@ def get_nn_model(config) -> TorchClassifier:
     )
 
 
-def get_voting_model(config):
-    params = {}
+def get_voting_model(config) -> VotingClassifier:
+    params = OmegaConf.to_container(config.model.params, resolve=True)
     rf_params = params.pop("random_forest", {})
     lr_params = params.pop("logistic_regression", {})
     rf_params.setdefault("random_state", config.general.seed)
