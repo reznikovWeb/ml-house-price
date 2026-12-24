@@ -1,0 +1,30 @@
+{
+    "experiment_name": "log_target",
+    "run_id": "20261224T170752284534Z_c5646f0bc9f44d98805217bdb8081c33",
+    "scoring": "neg_root_mean_squared_log_error",
+    "best_cv_score": -0.1500159964725184,
+    "cv_fold_scores": [
+        {
+            "fold": 1,
+            "score": -0.13649821663410203
+        },
+        {
+            "fold": 2,
+            "score": -0.15023908160467717
+        },
+        {
+            "fold": 3,
+            "score": -0.1812925482595027
+        },
+        {
+            "fold": 4,
+            "score": -0.13595932931486704
+        },
+        {
+            "fold": 5,
+            "score": -0.1460908065494431
+        }
+    ],
+    "test_score": -0.13998555093633916,
+    "best_params": {}
+}

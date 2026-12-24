@@ -1,0 +1,43 @@
+{
+    "general": {
+        "experiment_name": "log_target",
+        "seed": 42
+    },
+    "paths": {
+        "path_to_train_csv": "./data/train.csv",
+        "path_to_test_csv": "./data/test.csv"
+    },
+    "cross_val": {
+        "k": 5,
+        "scoring": "neg_root_mean_squared_log_error",
+        "shuffle": true
+    },
+    "evaluation": {
+        "test_size": 0.2
+    },
+    "model": {
+        "name": "CATBOOST_REGRESSOR",
+        "params": {}
+    },
+    "search": {
+        "param_grid": {
+            "iterations": [
+                800
+            ],
+            "depth": [
+                4,
+                6
+            ],
+            "learning_rate": [
+                0.05
+            ],
+            "l2_leaf_reg": [
+                3,
+                10
+            ],
+            "thread_count": [
+                4
+            ]
+        }
+    }
+}

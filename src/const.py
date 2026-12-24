@@ -3,6 +3,7 @@ from enum import Enum
 
 class ClassicModels(Enum):
     LG_REGRESSION = "lg_regression"
+    LINEAR_REGRESSION = "linear_regression"
     KNN = "knn"
     DECISION_TREE = "decision_tree"
     DECISION_TREE_REGRESSOR = "decision_tree_regressor"

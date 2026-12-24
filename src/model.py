@@ -5,7 +5,7 @@ from sklearn.ensemble import (
     RandomForestRegressor,
     VotingClassifier,
 )
-from sklearn.linear_model import LogisticRegression
+from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 from xgboost import XGBClassifier
@@ -55,6 +55,7 @@ def get_model(config):
 
         factories = {
             ClassicModels.LG_REGRESSION: LogisticRegression,
+            ClassicModels.LINEAR_REGRESSION: LinearRegression,
             ClassicModels.KNN: KNeighborsClassifier,
             ClassicModels.DECISION_TREE: DecisionTreeClassifier,
             ClassicModels.DECISION_TREE_REGRESSOR: DecisionTreeRegressor,
