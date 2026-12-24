@@ -39,6 +39,9 @@ config_training = {
 }
 
 model_grids = {
+    ClassicModels.RIDGE: {
+        "alpha": [0.01, 0.1, 1, 3, 10, 30, 50, 100, 150, 200, 300, 500, 1000, 3000],
+    },
     ClassicModels.DECISION_TREE_REGRESSOR: {
         "max_depth": [4, 6, 8, 10, None],
         "min_samples_leaf": [1, 2, 4, 8, 16],
