@@ -20,14 +20,14 @@ base_config = {
     },
     "cross_val": {
         "k": 5,
-        "scoring": "f1",
+        "scoring": "neg_root_mean_squared_log_error",
         "shuffle": True,
     },
     "evaluation": {
         "test_size": 0.2,
     },
     "model": {
-        "name": NNModel.MLP,
+        "name": ClassicModels.DECISION_TREE_REGRESSOR,
         "params": {},
     },
 }
@@ -38,11 +38,28 @@ config_training = {
     "learning_rate": 0.01,
 }
 
-config_grid_search = {
-    "search": {
-        "param_grid": {},
+model_grids = {
+    ClassicModels.DECISION_TREE_REGRESSOR: {
+        "max_depth": [4, 6, 8, 10, None],
+        "min_samples_leaf": [1, 2, 4, 8, 16],
+        "min_samples_split": [2, 10, 30],
+    },
+    ClassicModels.RANDOM_FOREST_REGRESSOR: {
+        "n_estimators": [300],
+        "max_features": [0.5, 1.0],
+        "min_samples_leaf": [1, 2],
+        "n_jobs": [4],
+    },
+    ClassicModels.CATBOOST_REGRESSOR: {
+        "iterations": [800],
+        "depth": [4, 6],
+        "learning_rate": [0.05],
+        "l2_leaf_reg": [3, 10],
+        "thread_count": [4],
     },
 }
+
+config_grid_search = {"search": {}}
 
 
 # ========================================
@@ -77,6 +94,7 @@ def create_config(
     else:
         config.setdefault("search", {"param_grid": {}})
 
+    config["search"].setdefault("param_grid", deepcopy(model_grids.get(model_name, {})))
     return OmegaConf.create(config)
 
 

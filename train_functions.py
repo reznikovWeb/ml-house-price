@@ -2,37 +2,40 @@ import json
 import pickle
 from datetime import UTC, datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 import pandas as pd
 from omegaconf import OmegaConf
 from sklearn.base import clone
 from sklearn.metrics import get_scorer
-from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
+from sklearn.model_selection import GridSearchCV, KFold, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 from src.data import load_data
 from src.model import get_model
-from src.preprocessing import TitanicPreprocessor
+from src.preprocessing import Preprocessor, with_log_target
+
+TARGET = "SalePrice"
 
 
 def cross_validation(config, X, y):
     pipeline = Pipeline(
         [
-            ("preprocessor", TitanicPreprocessor()),
+            ("preprocessor", Preprocessor()),
             ("scaler", StandardScaler()),
-            ("model", get_model(config)),
+            ("model", with_log_target(get_model(config))),
         ]
     )
-    cv = StratifiedKFold(
+    cv = KFold(
         n_splits=config.cross_val.k,
         shuffle=config.cross_val.shuffle,
         random_state=config.general.seed if config.cross_val.shuffle else None,
     )
 
     param_grid = OmegaConf.to_container(config.search.param_grid, resolve=True)
-    param_grid = {f"model__{key}": value for key, value in param_grid.items()}
+    param_grid = {f"model__regressor__{key}": value for key, value in param_grid.items()}
 
     # Init GridSearch
     grid_model = GridSearchCV(
@@ -43,7 +46,11 @@ def cross_validation(config, X, y):
         refit=True,  # Обучение лучшего pipeline на всех данных, переданных в поиск.
     )
 
-    grid_model.fit(X, y)
+    # Для всех параметров дерева подготовка данных внутри одного фолда одинакова.
+    with TemporaryDirectory() as cache_dir:
+        pipeline.memory = cache_dir
+        grid_model.fit(X, y)
+        grid_model.best_estimator_.memory = None
 
     best_index = grid_model.best_index_
     return {
@@ -66,8 +73,8 @@ def train(config):
     """Общие данные, подбор, независимая оценка и обучение для submission."""
     # Load data
     train_data = load_data(config.paths.path_to_train_csv)
-    X_train = train_data.drop("Survived", axis=1)
-    y_train = train_data["Survived"]
+    X_train = train_data.drop(TARGET, axis=1)
+    y_train = train_data[TARGET]
 
     # Тестовая выборка не участвует в подборе параметров и обучении preprocessing.
     X_search, X_test, y_search, y_test = train_test_split(
@@ -75,7 +82,6 @@ def train(config):
         y_train,
         test_size=config.evaluation.test_size,
         random_state=config.general.seed,
-        stratify=y_train,
     )
     cv_results = cross_validation(config, X_search, y_search)
 
@@ -94,17 +100,12 @@ def train(config):
 
 
 def save_results(config, train_results):
-    # Load test data
-    test_data = load_data(config.paths.path_to_test_csv)
-
-    # Predictions for test data
     model = train_results["best_pipeline"]
-    predictions = pd.DataFrame(
-        {
-            "PassengerId": test_data["PassengerId"],
-            "Survived": model.predict(test_data),
-        }
-    )
+    try:
+        test_data = load_data(config.paths.path_to_test_csv)
+    except FileNotFoundError:
+        print(f"Нет файла {config.paths.path_to_test_csv}. Пропускаем submission.csv.")
+        test_data = None
 
     model_name = config.model.name
     experiment_name = config.general.experiment_name
@@ -122,7 +123,11 @@ def save_results(config, train_results):
         pickle.dump(model, file, protocol=pickle.HIGHEST_PROTOCOL)
 
     # Save submission
-    predictions.to_csv(result_dir / "submission.csv", index=False)
+    if test_data is not None:
+        predictions = pd.DataFrame(
+            {"Id": test_data["Id"], TARGET: model.predict(test_data)}
+        )
+        predictions.to_csv(result_dir / "submission.csv", index=False)
 
     # Save experiment metrics
     metrics = {
