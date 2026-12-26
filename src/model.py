@@ -1,6 +1,6 @@
 from catboost import CatBoostRegressor
 from omegaconf import OmegaConf
-from sklearn.ensemble import RandomForestRegressor
+from sklearn.ensemble import RandomForestRegressor, VotingRegressor
 from sklearn.linear_model import LinearRegression, Ridge
 from sklearn.tree import DecisionTreeRegressor
 
@@ -26,6 +26,23 @@ def get_model(config):
     if not isinstance(model_name, ClassicModels):
         raise TypeError(f"Unknown model: {model_name!r}")
 
+    params = OmegaConf.to_container(config.model.params, resolve=True)
+    return _classic_model(model_name, params, config.general.seed)
+
+
+def _classic_model(model_name, params, seed):
+    if model_name == ClassicModels.VOTING_REGRESSOR:
+        members = [
+            ("ridge", ClassicModels.RIDGE),
+            ("random_forest", ClassicModels.RANDOM_FOREST_REGRESSOR),
+            ("catboost", ClassicModels.CATBOOST_REGRESSOR),
+        ]
+        estimators = [
+            (name, _classic_model(model, params.pop(name, {}), seed))
+            for name, model in members
+        ]
+        return VotingRegressor(estimators=estimators, **params)
+
     factories = {
         ClassicModels.LINEAR_REGRESSION: LinearRegression,
         ClassicModels.RIDGE: Ridge,
@@ -33,14 +50,13 @@ def get_model(config):
         ClassicModels.RANDOM_FOREST_REGRESSOR: RandomForestRegressor,
         ClassicModels.CATBOOST_REGRESSOR: CatBoostRegressor,
     }
-    params = OmegaConf.to_container(config.model.params, resolve=True)
     if model_name in (
         ClassicModels.DECISION_TREE_REGRESSOR,
         ClassicModels.RANDOM_FOREST_REGRESSOR,
     ):
-        params.setdefault("random_state", config.general.seed)
+        params.setdefault("random_state", seed)
     elif model_name == ClassicModels.CATBOOST_REGRESSOR:
-        params.setdefault("random_seed", config.general.seed)
+        params.setdefault("random_seed", seed)
         params.setdefault("verbose", False)
         params.setdefault("allow_writing_files", False)
 

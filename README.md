@@ -110,6 +110,7 @@
 | `ClassicModels.DECISION_TREE_REGRESSOR` | `decision_tree_regressor` | Дерево решений |
 | `ClassicModels.RANDOM_FOREST_REGRESSOR` | `random_forest_regressor` | Случайный лес |
 | `ClassicModels.CATBOOST_REGRESSOR` | `catboost_regressor` | Градиентный бустинг CatBoost |
+| `ClassicModels.VOTING_REGRESSOR` | `voting_regressor` | Ансамбль Ridge, Random Forest и CatBoost |
 
 ## 4.2. Заполнение конфига для классических моделей
 
@@ -154,6 +155,44 @@ config_grid_search = {
         "param_grid": {
             "n_estimators": [100, 200],
             "max_depth": [4, 6, 8],
+        },
+    },
+}
+```
+
+### 4.2.1. VotingRegressor
+
+Для запуска с равными весами выберите в `base_config` следующую модель.
+
+```python
+base_config["model"] = {
+    "name": ClassicModels.VOTING_REGRESSOR,
+    "params": {},
+}
+```
+
+Ансамбль усредняет прогнозы в шкале `log1p(SalePrice)`, затем пайплайн
+возвращает цену в долларах через `expm1`. Веса идут в порядке Ridge,
+Random Forest, CatBoost. В `model.params` можно задать фиксированные
+веса и параметры каждой модели.
+
+```python
+base_config["model"]["params"] = {
+    "weights": [1, 1, 2],
+    "ridge": {"alpha": 10},
+    "random_forest": {"n_estimators": 200},
+    "catboost": {"depth": 6},
+}
+```
+
+Для подбора весов и параметров отдельных моделей используйте `config_grid_search`.
+
+```python
+config_grid_search = {
+    "search": {
+        "param_grid": {
+            "weights": [[1, 1, 1], [1, 1, 2]],
+            "ridge__alpha": [1, 10],
         },
     },
 }
