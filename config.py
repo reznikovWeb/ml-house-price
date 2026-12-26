@@ -27,7 +27,7 @@ base_config = {
         "test_size": 0.2,
     },
     "model": {
-        "name": ClassicModels.DECISION_TREE_REGRESSOR,
+        "name": ClassicModels.LINEAR_REGRESSION,
         "params": {},
     },
 }
@@ -38,31 +38,11 @@ config_training = {
     "learning_rate": 0.01,
 }
 
-model_grids = {
-    ClassicModels.RIDGE: {
-        "alpha": [0.01, 0.1, 1, 3, 10, 30, 50, 100, 150, 200, 300, 500, 1000, 3000],
-    },
-    ClassicModels.DECISION_TREE_REGRESSOR: {
-        "max_depth": [4, 6, 8, 10, None],
-        "min_samples_leaf": [1, 2, 4, 8, 16],
-        "min_samples_split": [2, 10, 30],
-    },
-    ClassicModels.RANDOM_FOREST_REGRESSOR: {
-        "n_estimators": [300],
-        "max_features": [0.5, 1.0],
-        "min_samples_leaf": [1, 2],
-        "n_jobs": [4],
-    },
-    ClassicModels.CATBOOST_REGRESSOR: {
-        "iterations": [800],
-        "depth": [4, 6],
-        "learning_rate": [0.05],
-        "l2_leaf_reg": [3, 10],
-        "thread_count": [4],
+config_grid_search = {
+    "search": {
+        "param_grid": {},
     },
 }
-
-config_grid_search = {"search": {}}
 
 
 # ========================================
@@ -91,13 +71,8 @@ def create_config(
 
         config["training"] = deepcopy(config_training)
 
-    # Добавляем grid_search
-    if config_grid_search is not None:
-        config["search"] = deepcopy(config_grid_search["search"])
-    else:
-        config.setdefault("search", {"param_grid": {}})
-
-    config["search"].setdefault("param_grid", deepcopy(model_grids.get(model_name, {})))
+    config["search"] = deepcopy((config_grid_search or {}).get("search", {}))
+    config["search"].setdefault("param_grid", {})
     return OmegaConf.create(config)
 
 

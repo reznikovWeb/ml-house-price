@@ -1,6 +1,6 @@
 {
     "general": {
-        "experiment_name": "log_target",
+        "experiment_name": "Default",
         "seed": 42
     },
     "paths": {
@@ -20,24 +20,6 @@
         "params": {}
     },
     "search": {
-        "param_grid": {
-            "iterations": [
-                800
-            ],
-            "depth": [
-                4,
-                6
-            ],
-            "learning_rate": [
-                0.05
-            ],
-            "l2_leaf_reg": [
-                3,
-                10
-            ],
-            "thread_count": [
-                4
-            ]
-        }
+        "param_grid": {}
     }
 }

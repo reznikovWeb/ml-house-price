@@ -8,16 +8,19 @@ from sklearn.ensemble import (
 from sklearn.linear_model import LinearRegression, LogisticRegression, Ridge
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
-from xgboost import XGBClassifier
 
 from src.const import ClassicModels, NNModel
-from src.dl import MLP, TorchClassifier
+from src.dl import MLP, TorchClassifier, TorchRegressor
 
 
-def get_nn_model(config) -> TorchClassifier:
-    return TorchClassifier(
+def get_nn_model(config) -> TorchClassifier | TorchRegressor:
+    estimator = {
+        NNModel.MLP: TorchClassifier,
+        NNModel.MLP_REGRESSOR: TorchRegressor,
+    }[config.model.name]
+    return estimator(
         model_class=MLP,
-        model_params=config.model.params,
+        model_params=OmegaConf.to_container(config.model.params, resolve=True),
         batch_size=config.training.batch_size,
         epochs=config.training.epochs,
         learning_rate=config.training.learning_rate,
@@ -64,7 +67,6 @@ def get_model(config):
             ClassicModels.RANDOM_FOREST_REGRESSOR: RandomForestRegressor,
             ClassicModels.CATBOOST: CatBoostClassifier,
             ClassicModels.CATBOOST_REGRESSOR: CatBoostRegressor,
-            ClassicModels.XGBOOST: XGBClassifier,
         }
 
         if model_name in (
@@ -81,6 +83,13 @@ def get_model(config):
             if model_name == ClassicModels.CATBOOST_REGRESSOR:
                 params.setdefault("verbose", False)
                 params.setdefault("allow_writing_files", False)
+
+        if model_name == ClassicModels.XGBOOST:
+            # На macOS загрузка OpenMP из XGBoost до PyTorch может приводить
+            # к падению BatchNorm при многопоточном обучении на CPU.
+            from xgboost import XGBClassifier
+
+            return XGBClassifier(**params)
 
         return factories[model_name](**params)
     else:

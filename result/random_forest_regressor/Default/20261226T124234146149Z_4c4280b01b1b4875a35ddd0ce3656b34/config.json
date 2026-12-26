@@ -1,6 +1,6 @@
 {
     "general": {
-        "experiment_name": "log_target",
+        "experiment_name": "Default",
         "seed": 42
     },
     "paths": {
@@ -16,7 +16,7 @@
         "test_size": 0.2
     },
     "model": {
-        "name": "LINEAR_REGRESSION",
+        "name": "RANDOM_FOREST_REGRESSOR",
         "params": {}
     },
     "search": {

@@ -18,3 +18,4 @@ class ClassicModels(Enum):
 
 class NNModel(Enum):
     MLP = "mlp"
+    MLP_REGRESSOR = "mlp_regressor"

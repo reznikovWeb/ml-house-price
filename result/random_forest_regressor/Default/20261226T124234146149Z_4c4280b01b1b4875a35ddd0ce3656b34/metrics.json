@@ -1,0 +1,30 @@
+{
+    "experiment_name": "Default",
+    "run_id": "20261226T124234146149Z_4c4280b01b1b4875a35ddd0ce3656b34",
+    "scoring": "neg_root_mean_squared_log_error",
+    "best_cv_score": -0.14331213526972827,
+    "cv_fold_scores": [
+        {
+            "fold": 1,
+            "score": -0.14358953879932124
+        },
+        {
+            "fold": 2,
+            "score": -0.1508820996279998
+        },
+        {
+            "fold": 3,
+            "score": -0.17146630632669774
+        },
+        {
+            "fold": 4,
+            "score": -0.1283363769242397
+        },
+        {
+            "fold": 5,
+            "score": -0.12228635467038297
+        }
+    ],
+    "test_score": -0.1464142714112708,
+    "best_params": {}
+}
