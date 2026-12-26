@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import torch
-from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
+from sklearn.base import BaseEstimator, RegressorMixin
 from sklearn.utils.validation import check_is_fitted, validate_data
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
@@ -29,7 +29,9 @@ class MLP(nn.Module):
 
 
 @dataclass(kw_only=True, repr=False, eq=False)
-class _TorchEstimator(BaseEstimator):
+class TorchRegressor(RegressorMixin, BaseEstimator):
+    """Регрессия с нормализацией целевой переменной на обучающей выборке."""
+
     model_class: type[nn.Module]
     model_params: dict = field(default_factory=dict)
     epochs: int
@@ -37,7 +39,14 @@ class _TorchEstimator(BaseEstimator):
     learning_rate: float
     random_state: int
 
-    def _train(self, X, y, loss_fn):
+    def fit(self, X, y):
+        X, y = validate_data(self, X, y, dtype=np.float32, y_numeric=True)
+        self.y_mean_ = float(np.mean(y))
+        self.y_scale_ = float(np.std(y)) or 1.0
+        self._train(X, (y - self.y_mean_) / self.y_scale_)
+        return self
+
+    def _train(self, X, y):
         device = "cuda" if torch.cuda.is_available() else "cpu"
         torch.manual_seed(self.random_state)
 
@@ -70,6 +79,7 @@ class _TorchEstimator(BaseEstimator):
             weight_decay=1e-4,
         )
 
+        loss_fn = nn.MSELoss()
         for _ in range(self.epochs):
             self.model_.train()
 
@@ -88,36 +98,8 @@ class _TorchEstimator(BaseEstimator):
         self.model_.cpu().eval()
 
     @torch.no_grad()
-    def _predict_raw(self, X):
+    def predict(self, X):
         check_is_fitted(self, "model_")
         X = validate_data(self, X, dtype=np.float32, reset=False)
-        return self.model_(torch.tensor(X, dtype=torch.float32)).ravel()
-
-
-class TorchClassifier(ClassifierMixin, _TorchEstimator):
-    def fit(self, X, y):
-        X, y = validate_data(self, X, y, dtype=np.float32)
-        self.classes_ = np.unique(y)
-        self._train(X, y, nn.BCEWithLogitsLoss())
-        return self
-
-    def predict_proba(self, X):
-        probabilities = torch.sigmoid(self._predict_raw(X)).numpy()
-        return np.column_stack((1 - probabilities, probabilities))
-
-    def predict(self, X):
-        return self.classes_[(self.predict_proba(X)[:, 1] >= 0.5).astype(int)]
-
-
-class TorchRegressor(RegressorMixin, _TorchEstimator):
-    """Регрессия с нормализацией целевой переменной на обучающей выборке."""
-
-    def fit(self, X, y):
-        X, y = validate_data(self, X, y, dtype=np.float32, y_numeric=True)
-        self.y_mean_ = float(np.mean(y))
-        self.y_scale_ = float(np.std(y)) or 1.0
-        self._train(X, (y - self.y_mean_) / self.y_scale_, nn.MSELoss())
-        return self
-
-    def predict(self, X):
-        return self._predict_raw(X).numpy() * self.y_scale_ + self.y_mean_
+        outputs = self.model_(torch.tensor(X, dtype=torch.float32)).ravel()
+        return outputs.numpy() * self.y_scale_ + self.y_mean_

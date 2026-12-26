@@ -25,11 +25,11 @@
         "seed": "Начальное значение генератора случайных чисел для разбиений данных и моделей"
     },
     "paths": {
-        "path_to_train_csv": "Путь к CSV с целевой переменной Survived для обучения и оценки",
-        "path_to_test_csv": "Путь к CSV с пассажирами, для которых нужно сформировать submission.csv"
+        "path_to_train_csv": "Путь к CSV с целевой переменной SalePrice для обучения и оценки",
+        "path_to_test_csv": "Путь к CSV с домами, для которых нужно сформировать submission.csv"
     },
     "cross_val": {
-        "k": "Число фолдов при стратифицированной кросс-валидации",
+        "k": "Число фолдов при кросс-валидации",
         "scoring": "Метрика для выбора лучшей конфигурации и независимой оценки",
         "shuffle": "Перемешивать ли данные перед разбиением на фолды"
     },
@@ -38,7 +38,7 @@
     },
     "model": {
         "name": "Элемент перечисления ClassicModels или NNModel",
-        "params": "Словарь аргументов конструктора классификатора sklearn или параметров архитектуры нейросети"
+        "params": "Словарь аргументов конструктора регрессора sklearn или параметров архитектуры нейросети"
     }
 }
 ```
@@ -58,12 +58,12 @@
 ## 3.3. `config_grid_search`
 
 В `search.param_grid` каждому параметру соответствует список значений.
-Код автоматически добавляет префикс `model__`. Пустая сетка `{}` оставляет
+Код автоматически добавляет префикс `model__regressor__`. Пустая сетка `{}` оставляет
 одну конфигурацию для кросс-валидации.
 
 **Классические модели**
 
-Ключи зависят от выбранного классификатора. Для случайного леса доступны
+Ключи зависят от выбранного регрессора. Для случайного леса доступны
 в том числе следующие поля.
 
 ```json
@@ -105,20 +105,17 @@
 
 | `model.name` | Папка результатов | Описание |
 | --- | --- | --- |
-| `ClassicModels.LG_REGRESSION` | `lg_regression` | Логистическая регрессия оценивает вероятность выживания по взвешенной сумме признаков. |
-| `ClassicModels.KNN` | `knn` | Метод ближайших соседей использует ответы для пассажиров с похожими признаками. |
-| `ClassicModels.DECISION_TREE` | `decision_tree` | Дерево решений последовательно проверяет условия по признакам. |
-| `ClassicModels.RANDOM_FOREST` | `random_forest` | Случайный лес усредняет вероятности нескольких деревьев. |
-| `ClassicModels.VOTING` | `voting` | Ансамбль по умолчанию усредняет вероятности случайного леса и логистической регрессии. |
-| `ClassicModels.CATBOOST` | `catboost` | Градиентный бустинг CatBoost |
-| `ClassicModels.XGBOOST` | `xgboost` | Градиентный бустинг XGBoost |
+| `ClassicModels.LINEAR_REGRESSION` | `linear_regression` | Линейная регрессия |
+| `ClassicModels.RIDGE` | `ridge` | Линейная регрессия с L2-регуляризацией |
+| `ClassicModels.DECISION_TREE_REGRESSOR` | `decision_tree_regressor` | Дерево решений |
+| `ClassicModels.RANDOM_FOREST_REGRESSOR` | `random_forest_regressor` | Случайный лес |
+| `ClassicModels.CATBOOST_REGRESSOR` | `catboost_regressor` | Градиентный бустинг CatBoost |
 
 ## 4.2. Заполнение конфига для классических моделей
 
 В `model.name` выберите элемент перечисления `ClassicModels` из `src/const.py`.
-В `model.params` передайте именованные аргументы конструктора классификатора
-в интерфейсе scikit-learn. Для CatBoost и XGBoost используйте аргументы
-`CatBoostClassifier` и `XGBClassifier` соответственно.
+В `model.params` передайте именованные аргументы конструктора регрессора
+из scikit-learn или `CatBoostRegressor`.
 
 Если сетка поиска пуста, в этом примере случайный лес обучается со 100 деревьями.
 
@@ -134,14 +131,14 @@ base_config = {
     },
     "cross_val": {
         "k": 5,
-        "scoring": "f1",
+        "scoring": "neg_root_mean_squared_log_error",
         "shuffle": True,
     },
     "evaluation": {
         "test_size": 0.2,
     },
     "model": {
-        "name": ClassicModels.RANDOM_FOREST,
+        "name": ClassicModels.RANDOM_FOREST_REGRESSOR,
         "params": {"n_estimators": 100},
     },
 }
@@ -162,51 +159,6 @@ config_grid_search = {
 }
 ```
 
-### 4.2.1. Ансамбль VotingClassifier
-
-В `config.py` замените настройки модели и сетки поиска из предыдущего примера.
-Параметры ансамбля задайте в `model.params`, а аргументы участников — во
-вложенных словарях `random_forest` и `logistic_regression`.
-
-```python
-base_config["general"]["experiment_name"] = "voting"
-base_config["model"] = {
-    "name": ClassicModels.VOTING,
-    "params": {
-        "voting": "soft",
-        "weights": [2, 1],
-        "random_forest": {
-            "n_estimators": 100,
-            "max_depth": 6,
-        },
-        "logistic_regression": {
-            "C": 1.0,
-            "max_iter": 1500,
-        },
-    },
-}
-config_grid_search = {"search": {"param_grid": {}}}
-```
-
-Для подбора замените пустую сетку следующей. В сетке используйте префикс
-`rf__` для случайного леса и `lr__` для логистической регрессии.
-
-```python
-config_grid_search = {
-    "search": {
-        "param_grid": {
-            "weights": [[1, 1], [2, 1]],
-            "rf__max_depth": [4, 8],
-            "lr__C": [0.1, 1.0],
-        },
-    },
-}
-```
-
-Поиск проверит восемь комбинаций. Во всех вариантах сохранятся
-`voting="soft"`, `n_estimators=100` и `max_iter=1500`.
-Исходный словарь `base_config` останется без изменений.
-
 # 5. Работа с нейронной сетью
 
 ## 5.1. Описание сети MLP
@@ -221,8 +173,6 @@ MLP — многослойный перцептрон на PyTorch. При об�
 по обучающей части каждого фолда и минимизирует среднеквадратичную ошибку
 (MSE). При прогнозе регрессор отменяет стандартизацию, а пайплайн применяет
 `expm1` и возвращает цену в долларах.
-
-`NNModel.MLP` по-прежнему создаёт `TorchClassifier` для бинарной классификации.
 
 | Параметр | Назначение |
 | --- | --- |
@@ -304,8 +254,8 @@ config_grid_search = {
 
 Каждое сохранение создаёт уникальный `run_id` (время UTC и UUID). Результаты
 находятся в `result/<model>/<experiment_name>/<run_id>/`; предыдущие запуски сохраняются.
-Папка `<model>` определяется значением `model.name`: например, `lg_regression`
-или `knn`. Внутри неё каждый эксперимент имеет отдельную папку, а каждый
+Папка `<model>` определяется значением `model.name`: например, `linear_regression`
+или `ridge`. Внутри неё каждый эксперимент имеет отдельную папку, а каждый
 повторный запуск — собственный `run_id`.
 Функция `run(config)` возвращает путь к папке запуска.
 
