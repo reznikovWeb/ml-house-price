@@ -2,7 +2,6 @@ import json
 import pickle
 from datetime import UTC, datetime
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 import pandas as pd
@@ -46,11 +45,7 @@ def cross_validation(config, X, y):
         refit=True,  # Обучение лучшего pipeline на всех данных, переданных в поиск.
     )
 
-    # Для всех параметров дерева подготовка данных внутри одного фолда одинакова.
-    with TemporaryDirectory() as cache_dir:
-        pipeline.memory = cache_dir
-        grid_model.fit(X, y)
-        grid_model.best_estimator_.memory = None
+    grid_model.fit(X, y)
 
     best_index = grid_model.best_index_
     return {
